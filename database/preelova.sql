@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 02, 2026 at 06:04 PM
+-- Generation Time: Dec 02, 2026 at 06:32 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -26,8 +26,16 @@ SET time_zone = "+00:00";
 --
 -- Table structure for table `call_centre_tickets`
 --
--- Error reading structure for table preelova.call_centre_tickets: #1932 - Table &#039;preelova.call_centre_tickets&#039; doesn&#039;t exist in engine
--- Error reading data for table preelova.call_centre_tickets: #1064 - You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near &#039;FROM `preelova`.`call_centre_tickets`&#039; at line 1
+
+CREATE TABLE `call_centre_tickets` (
+  `id_ticket` int(11) NOT NULL,
+  `id_user` int(11) NOT NULL,
+  `id_admin` int(11) DEFAULT NULL,
+  `subject` varchar(150) NOT NULL,
+  `message` text NOT NULL,
+  `status` enum('open','processing','closed') DEFAULT 'open',
+  `created_at` datetime DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -213,6 +221,14 @@ CREATE TABLE `user_sessions` (
 --
 
 --
+-- Indexes for table `call_centre_tickets`
+--
+ALTER TABLE `call_centre_tickets`
+  ADD PRIMARY KEY (`id_ticket`),
+  ADD KEY `fk_ticket_user` (`id_user`),
+  ADD KEY `fk_ticket_admin` (`id_admin`);
+
+--
 -- Indexes for table `categories`
 --
 ALTER TABLE `categories`
@@ -303,6 +319,12 @@ ALTER TABLE `user_sessions`
 --
 
 --
+-- AUTO_INCREMENT for table `call_centre_tickets`
+--
+ALTER TABLE `call_centre_tickets`
+  MODIFY `id_ticket` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `categories`
 --
 ALTER TABLE `categories`
@@ -371,6 +393,13 @@ ALTER TABLE `user_sessions`
 --
 -- Constraints for dumped tables
 --
+
+--
+-- Constraints for table `call_centre_tickets`
+--
+ALTER TABLE `call_centre_tickets`
+  ADD CONSTRAINT `fk_ticket_admin` FOREIGN KEY (`id_admin`) REFERENCES `users` (`id_user`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_ticket_user` FOREIGN KEY (`id_user`) REFERENCES `users` (`id_user`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `chats`
