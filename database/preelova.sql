@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 02, 2026 at 07:05 PM
+-- Generation Time: Dec 02, 2026 at 06:04 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -26,16 +26,8 @@ SET time_zone = "+00:00";
 --
 -- Table structure for table `call_centre_tickets`
 --
-
-CREATE TABLE `call_centre_tickets` (
-  `id_ticket` int(11) NOT NULL,
-  `id_user` int(11) NOT NULL,
-  `id_admin` int(11) DEFAULT NULL,
-  `subject` varchar(150) NOT NULL,
-  `message` text NOT NULL,
-  `status` enum('open','processing','closed') DEFAULT 'open',
-  `created_at` datetime DEFAULT current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+-- Error reading structure for table preelova.call_centre_tickets: #1932 - Table &#039;preelova.call_centre_tickets&#039; doesn&#039;t exist in engine
+-- Error reading data for table preelova.call_centre_tickets: #1064 - You have an error in your SQL syntax; check the manual that corresponds to your MariaDB server version for the right syntax to use near &#039;FROM `preelova`.`call_centre_tickets`&#039; at line 1
 
 -- --------------------------------------------------------
 
@@ -221,15 +213,6 @@ CREATE TABLE `user_sessions` (
 --
 
 --
--- Indexes for table `call_centre_tickets`
---
-ALTER TABLE `call_centre_tickets`
-  ADD PRIMARY KEY (`id_ticket`),
-  ADD KEY `fk_ticket_user` (`id_user`),
-  ADD KEY `fk_ticket_admin` (`id_admin`),
-  ADD KEY `idx_tickets_user_status_created` (`id_user`,`status`,`created_at`);
-
---
 -- Indexes for table `categories`
 --
 ALTER TABLE `categories`
@@ -241,7 +224,6 @@ ALTER TABLE `categories`
 --
 ALTER TABLE `chats`
   ADD PRIMARY KEY (`id_chat`),
-  ADD UNIQUE KEY `unique_chat_buyer_seller_product` (`id_buyer`,`id_seller`,`id_product`),
   ADD KEY `fk_chat_product` (`id_product`),
   ADD KEY `idx_chat_buyer` (`id_buyer`),
   ADD KEY `idx_chat_seller` (`id_seller`);
@@ -260,8 +242,7 @@ ALTER TABLE `favorites`
 ALTER TABLE `messages`
   ADD PRIMARY KEY (`id_message`),
   ADD KEY `fk_message_sender` (`id_sender`),
-  ADD KEY `idx_message_chat` (`id_chat`),
-  ADD KEY `idx_messages_chat_sent` (`id_chat`,`sent_at`);
+  ADD KEY `idx_message_chat` (`id_chat`);
 
 --
 -- Indexes for table `otp_verifications`
@@ -269,15 +250,13 @@ ALTER TABLE `messages`
 ALTER TABLE `otp_verifications`
   ADD PRIMARY KEY (`id_otp`),
   ADD KEY `fk_otp_user` (`id_user`),
-  ADD KEY `idx_otp_email` (`email`),
-  ADD KEY `idx_otp_email_purpose_expiry` (`email`,`purpose`,`expires_at`);
+  ADD KEY `idx_otp_email` (`email`);
 
 --
 -- Indexes for table `password_resets`
 --
 ALTER TABLE `password_resets`
   ADD PRIMARY KEY (`id_reset`),
-  ADD UNIQUE KEY `unique_reset_token` (`token_hash`),
   ADD KEY `fk_password_resets_user` (`id_user`);
 
 --
@@ -287,8 +266,7 @@ ALTER TABLE `products`
   ADD PRIMARY KEY (`id_product`),
   ADD KEY `fk_product_user` (`id_user`),
   ADD KEY `idx_product_status` (`status`),
-  ADD KEY `idx_product_category` (`id_category`),
-  ADD KEY `idx_products_status_category_created` (`status`,`id_category`,`created_at`);
+  ADD KEY `idx_product_category` (`id_category`);
 
 --
 -- Indexes for table `product_approvals`
@@ -318,18 +296,11 @@ ALTER TABLE `users`
 --
 ALTER TABLE `user_sessions`
   ADD PRIMARY KEY (`id_session`),
-  ADD UNIQUE KEY `unique_session_token` (`token_hash`),
   ADD KEY `fk_user_sessions_user` (`id_user`);
 
 --
 -- AUTO_INCREMENT for dumped tables
 --
-
---
--- AUTO_INCREMENT for table `call_centre_tickets`
---
-ALTER TABLE `call_centre_tickets`
-  MODIFY `id_ticket` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `categories`
@@ -400,13 +371,6 @@ ALTER TABLE `user_sessions`
 --
 -- Constraints for dumped tables
 --
-
---
--- Constraints for table `call_centre_tickets`
---
-ALTER TABLE `call_centre_tickets`
-  ADD CONSTRAINT `fk_ticket_admin` FOREIGN KEY (`id_admin`) REFERENCES `users` (`id_user`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_ticket_user` FOREIGN KEY (`id_user`) REFERENCES `users` (`id_user`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `chats`
