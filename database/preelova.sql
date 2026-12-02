@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 02, 2026 at 06:32 PM
+-- Generation Time: Dec 02, 2026 at 07:05 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `preelova`
+-- Database: `preelova_test2`
 --
 
 -- --------------------------------------------------------
@@ -226,7 +226,8 @@ CREATE TABLE `user_sessions` (
 ALTER TABLE `call_centre_tickets`
   ADD PRIMARY KEY (`id_ticket`),
   ADD KEY `fk_ticket_user` (`id_user`),
-  ADD KEY `fk_ticket_admin` (`id_admin`);
+  ADD KEY `fk_ticket_admin` (`id_admin`),
+  ADD KEY `idx_tickets_user_status_created` (`id_user`,`status`,`created_at`);
 
 --
 -- Indexes for table `categories`
@@ -240,6 +241,7 @@ ALTER TABLE `categories`
 --
 ALTER TABLE `chats`
   ADD PRIMARY KEY (`id_chat`),
+  ADD UNIQUE KEY `unique_chat_buyer_seller_product` (`id_buyer`,`id_seller`,`id_product`),
   ADD KEY `fk_chat_product` (`id_product`),
   ADD KEY `idx_chat_buyer` (`id_buyer`),
   ADD KEY `idx_chat_seller` (`id_seller`);
@@ -258,7 +260,8 @@ ALTER TABLE `favorites`
 ALTER TABLE `messages`
   ADD PRIMARY KEY (`id_message`),
   ADD KEY `fk_message_sender` (`id_sender`),
-  ADD KEY `idx_message_chat` (`id_chat`);
+  ADD KEY `idx_message_chat` (`id_chat`),
+  ADD KEY `idx_messages_chat_sent` (`id_chat`,`sent_at`);
 
 --
 -- Indexes for table `otp_verifications`
@@ -266,13 +269,15 @@ ALTER TABLE `messages`
 ALTER TABLE `otp_verifications`
   ADD PRIMARY KEY (`id_otp`),
   ADD KEY `fk_otp_user` (`id_user`),
-  ADD KEY `idx_otp_email` (`email`);
+  ADD KEY `idx_otp_email` (`email`),
+  ADD KEY `idx_otp_email_purpose_expiry` (`email`,`purpose`,`expires_at`);
 
 --
 -- Indexes for table `password_resets`
 --
 ALTER TABLE `password_resets`
   ADD PRIMARY KEY (`id_reset`),
+  ADD UNIQUE KEY `unique_reset_token` (`token_hash`),
   ADD KEY `fk_password_resets_user` (`id_user`);
 
 --
@@ -282,7 +287,8 @@ ALTER TABLE `products`
   ADD PRIMARY KEY (`id_product`),
   ADD KEY `fk_product_user` (`id_user`),
   ADD KEY `idx_product_status` (`status`),
-  ADD KEY `idx_product_category` (`id_category`);
+  ADD KEY `idx_product_category` (`id_category`),
+  ADD KEY `idx_products_status_category_created` (`status`,`id_category`,`created_at`);
 
 --
 -- Indexes for table `product_approvals`
@@ -312,6 +318,7 @@ ALTER TABLE `users`
 --
 ALTER TABLE `user_sessions`
   ADD PRIMARY KEY (`id_session`),
+  ADD UNIQUE KEY `unique_session_token` (`token_hash`),
   ADD KEY `fk_user_sessions_user` (`id_user`);
 
 --
