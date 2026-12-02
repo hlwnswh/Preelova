@@ -60,6 +60,7 @@ import kotlinx.coroutines.delay
 // ---------- Data contoh (sementara, nanti diganti data dari database) ----------
 
 private data class Produk(
+    val id: String,
     val judul: String,
     val harga: String,
     val lokasi: String,
@@ -71,14 +72,14 @@ private data class Produk(
 private val daftarKategori = listOf("Semua", "Fashion", "Elektronik", "Buku", "Hobi", "Lainnya")
 
 private val produkAwal = listOf(
-    Produk("Jaket Denim Pria", "Rp 85.000", "Bandung", "Fashion", "Jaket denim bekas layak pakai, kondisi bagus."),
-    Produk("Sepatu Sneakers", "Rp 150.000", "Jakarta", "Fashion", "Sneakers kasual nyaman dipakai sehari-hari."),
-    Produk("Tas Ransel", "Rp 70.000", "Banjar", "Fashion", "Ransel muat laptop dan keperluan kuliah."),
-    Produk("Kemeja Flanel", "Rp 45.000", "Tasikmalaya", "Fashion", "Bahan flanel adem, tidak ada robek."),
-    Produk("Headphone Bluetooth", "Rp 120.000", "Bandung", "Elektronik", "Suara jernih, baterai masih awet."),
-    Produk("Novel Bekas", "Rp 25.000", "Ciamis", "Buku", "Halaman lengkap, sampul terawat."),
-    Produk("Gitar Akustik", "Rp 350.000", "Garut", "Hobi", "Senar aman, suara nyaring."),
-    Produk("Kamera Pocket", "Rp 500.000", "Bandung", "Elektronik", "Lensa bersih, siap pakai.")
+    Produk("init-1", "Jaket Denim Pria", "Rp 85.000", "Bandung", "Fashion", "Jaket denim bekas layak pakai, kondisi bagus."),
+    Produk("init-2", "Sepatu Sneakers", "Rp 150.000", "Jakarta", "Fashion", "Sneakers kasual nyaman dipakai sehari-hari."),
+    Produk("init-3", "Tas Ransel", "Rp 70.000", "Banjar", "Fashion", "Ransel muat laptop dan keperluan kuliah."),
+    Produk("init-4", "Kemeja Flanel", "Rp 45.000", "Tasikmalaya", "Fashion", "Bahan flanel adem, tidak ada robek."),
+    Produk("init-5", "Headphone Bluetooth", "Rp 120.000", "Bandung", "Elektronik", "Suara jernih, baterai masih awet."),
+    Produk("init-6", "Novel Bekas", "Rp 25.000", "Ciamis", "Buku", "Halaman lengkap, sampul terawat."),
+    Produk("init-7", "Gitar Akustik", "Rp 350.000", "Garut", "Hobi", "Senar aman, suara nyaring."),
+    Produk("init-8", "Kamera Pocket", "Rp 500.000", "Bandung", "Elektronik", "Lensa bersih, siap pakai.")
 )
 
 private data class TabItem(val label: String, val emoji: String)
@@ -112,9 +113,14 @@ fun MainScreen(
     var tabAktif by rememberSaveable { mutableStateOf(0) }
     var mulaiDariCallCenter by rememberSaveable { mutableStateOf(false) }
     var bukaJualBarang by rememberSaveable { mutableStateOf(false) }
+    var bukaTokoSaya by rememberSaveable { mutableStateOf(false) }
 
     val daftarProduk = remember {
         mutableStateListOf<Produk>().apply { addAll(produkAwal) }
+    }
+
+    val barangTokoSaya = remember {
+        mutableStateListOf<ItemTokoSaya>()
     }
 
     val daftarPesan = remember {
@@ -127,8 +133,12 @@ fun MainScreen(
         )
     }
 
-    BackHandler(enabled = tabAktif == 3 && bukaJualBarang) {
-        bukaJualBarang = false
+    BackHandler(enabled = tabAktif == 3 && (bukaJualBarang || bukaTokoSaya)) {
+        if (bukaJualBarang) {
+            bukaJualBarang = false
+        } else {
+            bukaTokoSaya = false
+        }
     }
 
     val tabTerpilih = if (tabAktif == 1) 2 else tabAktif
@@ -144,10 +154,14 @@ fun MainScreen(
                             if (index == 1) {
                                 mulaiDariCallCenter = true
                                 bukaJualBarang = false
+                                bukaTokoSaya = false
                                 tabAktif = 2
                             } else {
                                 if (index == 2) mulaiDariCallCenter = false
-                                if (index != 3) bukaJualBarang = false
+                                if (index != 3) {
+                                    bukaJualBarang = false
+                                    bukaTokoSaya = false
+                                }
                                 tabAktif = index
                             }
                         },
@@ -175,40 +189,77 @@ fun MainScreen(
                     daftarPesan = daftarPesan
                 )
                 3 -> {
-                    if (bukaJualBarang) {
-                        JualBarangScreen(
-                            onKembali = { bukaJualBarang = false },
-                            onUploadBarang = { barangBaru ->
-                                daftarProduk.add(
-                                    0,
-                                    Produk(
-                                        judul = barangBaru.judul,
-                                        harga = barangBaru.harga,
-                                        lokasi = barangBaru.lokasi,
-                                        kategori = barangBaru.kategori,
-                                        deskripsi = barangBaru.deskripsi,
-                                        fotoUri = barangBaru.fotoUri
+                    when {
+                        bukaJualBarang -> {
+                            JualBarangScreen(
+                                onKembali = { bukaJualBarang = false },
+                                onUploadBarang = { barangBaru ->
+                                    val idBaru = System.currentTimeMillis().toString()
+                                    daftarProduk.add(
+                                        0,
+                                        Produk(
+                                            id = idBaru,
+                                            judul = barangBaru.judul,
+                                            harga = barangBaru.harga,
+                                            lokasi = barangBaru.lokasi,
+                                            kategori = barangBaru.kategori,
+                                            deskripsi = barangBaru.deskripsi,
+                                            fotoUri = barangBaru.fotoUri
+                                        )
                                     )
-                                )
-                                bukaJualBarang = false
-                                tabAktif = 0
-                            }
-                        )
-                    } else {
-                        ProfilScreen(
-                            nama = namaPengguna,
-                            email = emailPengguna,
-                            onJualBarangClick = { bukaJualBarang = true },
-                            onLogout = onLogout
-                        )
+                                    barangTokoSaya.add(
+                                        0,
+                                        ItemTokoSaya(
+                                            id = idBaru,
+                                            judul = barangBaru.judul,
+                                            harga = barangBaru.harga,
+                                            lokasi = barangBaru.lokasi,
+                                            kategori = barangBaru.kategori,
+                                            deskripsi = barangBaru.deskripsi,
+                                            fotoUri = barangBaru.fotoUri
+                                        )
+                                    )
+                                    bukaJualBarang = false
+                                    bukaTokoSaya = false
+                                    tabAktif = 0
+                                }
+                            )
+                        }
+                        bukaTokoSaya -> {
+                            TokoSayaScreen(
+                                namaToko = namaPengguna,
+                                daftarBarang = barangTokoSaya,
+                                onKembali = { bukaTokoSaya = false },
+                                onTambahBarang = {
+                                    bukaTokoSaya = false
+                                    bukaJualBarang = true
+                                },
+                                onHapusBarang = { idHapus ->
+                                    barangTokoSaya.removeAll { it.id == idHapus }
+                                    daftarProduk.removeAll { it.id == idHapus }
+                                }
+                            )
+                        }
+                        else -> {
+                            ProfilScreen(
+                                nama = namaPengguna,
+                                email = emailPengguna,
+                                onJualBarangClick = { bukaJualBarang = true },
+                                onTokoSayaClick = { bukaTokoSaya = true },
+                                onLogout = onLogout
+                            )
+                        }
                     }
                 }
-                else -> ProfilScreen(
-                    nama = namaPengguna,
-                    email = emailPengguna,
-                    onJualBarangClick = { bukaJualBarang = true },
-                    onLogout = onLogout
-                )
+                else -> {
+                    ProfilScreen(
+                        nama = namaPengguna,
+                        email = emailPengguna,
+                        onJualBarangClick = { bukaJualBarang = true },
+                        onTokoSayaClick = { bukaTokoSaya = true },
+                        onLogout = onLogout
+                    )
+                }
             }
         }
     }
@@ -295,7 +346,7 @@ private fun BerandaScreen(daftarProduk: List<Produk>) {
             }
         }
 
-        items(hasil) { produk ->
+        items(hasil, key = { it.id }) { produk ->
             ProdukCard(produk)
         }
     }
@@ -512,6 +563,7 @@ private fun ProfilScreen(
     nama: String,
     email: String,
     onJualBarangClick: () -> Unit,
+    onTokoSayaClick: () -> Unit,
     onLogout: () -> Unit
 ) {
     Column(
@@ -565,7 +617,11 @@ private fun ProfilScreen(
                     onClick = onJualBarangClick
                 )
                 Garis()
-                MenuItem(emoji = "🏪", label = "Toko Saya") { /* TODO: buka toko saya */ }
+                MenuItem(
+                    emoji = "🏪",
+                    label = "Toko Saya",
+                    onClick = onTokoSayaClick
+                )
             }
         }
 
