@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
                             errorMessage = errorLogin,
                             infoMessage = infoLogin,
                             emailAwal = emailBaru,
-                            onLoginClick = { email, password ->
+                            onLoginClick = { email, password, _ ->
                                 val emailBersih = email.trim()
                                 if (emailBersih.equals(EMAIL_ADMIN, ignoreCase = true) && password == PASSWORD_ADMIN) {
                                     errorLogin = null
@@ -113,6 +113,18 @@ class MainActivity : ComponentActivity() {
                                         errorLogin = error
                                     }
                                 }
+                            },
+                            onGoogleLoginClick = {
+                                errorLogin = null
+                                infoLogin = "Login via Gmail siap dihubungkan di tahap backend."
+                            },
+                            onAppleLoginClick = {
+                                errorLogin = null
+                                infoLogin = "Login via Apple ID siap dihubungkan di tahap backend."
+                            },
+                            onForgotPasswordClick = {
+                                errorLogin = null
+                                infoLogin = "Fitur reset password akan dihubungkan ke email di tahap backend."
                             },
                             onRegisterClick = {
                                 errorLogin = null
