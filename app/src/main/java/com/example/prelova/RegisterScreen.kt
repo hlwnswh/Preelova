@@ -72,33 +72,33 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Palet tetap selaras dengan LoginScreen (Warm Cream + Mocha + Rose), tapi dengan aksen lebih berani
-private val RegCream = Color(0xFFF7EEDD)
-private val RegCardBg = Color(0xFFFFFCF8)
-private val RegRoseDeep = Color(0xFF9E3F57)
-private val RegRoseButton = Color(0xFFC8647B)
-private val RegRoseSoft = Color(0xFFE59AA9)
-private val RegRoseText = Color(0xFFA64960)
+// Palet Dark Mahogany Wood + Warm Cream (Sesuai referensi tekstur kayu mahoni tua)
+private val RegCream = Color(0xFFF9F3EA)
+private val RegCardBg = Color(0xFFFFFEFB)
+private val RegAccentDeep = Color(0xFF2B1B17)    // Dark Mahogany Wood
+private val RegAccentMain = Color(0xFF422922)    // Rich Mahogany Brown
+private val RegAccentSoft = Color(0xFF5D3C32)    // Warm Mahogany Glow
+private val RegAccentText = Color(0xFF3B241E)    // Teks & fokus mahoni pekat
 private val RegCocoaInk = Color(0xFF3E2922)
 private val RegCocoaSubtle = Color(0xFF7A635A)
-private val RegSoftLine = Color(0xFFE3D5C5)
+private val RegSoftLine = Color(0xFFE5D9CA)
 private val RegError = Color(0xFFB91C1C)
-private val RegWarn = Color(0xFFE0A030)
-private val RegGood = Color(0xFF4C9A6A)
+private val RegWarn = Color(0xFFD98A1C)
+private val RegGood = Color(0xFF5C7A56)
 
 @Composable
 private fun regFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = RegRoseButton,
+    focusedBorderColor = RegAccentMain,
     unfocusedBorderColor = RegSoftLine,
     errorBorderColor = RegError,
-    focusedLabelColor = RegRoseText,
+    focusedLabelColor = RegAccentText,
     unfocusedLabelColor = RegCocoaSubtle,
-    cursorColor = RegRoseText,
-    focusedLeadingIconColor = RegRoseButton,
+    cursorColor = RegAccentText,
+    focusedLeadingIconColor = RegAccentMain,
     unfocusedLeadingIconColor = RegCocoaSubtle,
     errorLeadingIconColor = RegError,
     focusedContainerColor = Color.White,
-    unfocusedContainerColor = Color(0xFFFBF7F1),
+    unfocusedContainerColor = Color(0xFFFCF9F4),
     errorContainerColor = Color.White,
     focusedTextColor = RegCocoaInk,
     unfocusedTextColor = RegCocoaInk
@@ -138,7 +138,6 @@ private fun RegField(
     )
 }
 
-// Skor kekuatan password 0..4
 private fun passwordScore(p: String): Int {
     if (p.isEmpty()) return 0
     var s = 0
@@ -263,7 +262,7 @@ fun RegisterScreen(
                 text = if (showPassword) "Sembunyi" else "Lihat",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = RegRoseText
+                color = RegAccentText
             )
         }
     }
@@ -281,7 +280,7 @@ fun RegisterScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // ===== Hero: gradient rose, lengkung di bawah, logo di badge putih =====
+            // ===== Hero: gradasi Dark Mahogany Wood =====
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -289,18 +288,17 @@ fun RegisterScreen(
                     .clip(RoundedCornerShape(bottomStart = 44.dp, bottomEnd = 44.dp))
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(RegRoseDeep, RegRoseButton, RegRoseSoft)
+                            colors = listOf(RegAccentDeep, RegAccentMain, RegAccentSoft)
                         )
                     )
             ) {
-                // Lingkaran dekoratif lembut
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .offset(x = 50.dp, y = (-40).dp)
                         .size(170.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .background(Color.White.copy(alpha = 0.08f))
                 )
                 Box(
                     modifier = Modifier
@@ -308,7 +306,7 @@ fun RegisterScreen(
                         .offset(x = (-60).dp, y = 50.dp)
                         .size(150.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f))
+                        .background(Color.White.copy(alpha = 0.06f))
                 )
 
                 Column(
@@ -322,7 +320,7 @@ fun RegisterScreen(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = Color.White,
+                        color = RegCardBg,
                         shadowElevation = 8.dp,
                         modifier = Modifier.size(82.dp)
                     ) {
@@ -348,13 +346,12 @@ fun RegisterScreen(
                     Text(
                         text = "Jual dan temukan barang preloved favoritmu.",
                         fontSize = 13.sp,
-                        color = Color.White.copy(alpha = 0.88f),
+                        color = Color.White.copy(alpha = 0.90f),
                         textAlign = TextAlign.Center
                     )
                 }
             }
 
-            // ===== Kartu form, menimpa hero =====
             AnimatedVisibility(
                 visible = visible,
                 enter = fadeIn(tween(550)) + slideInVertically(tween(550)) { it / 8 },
@@ -375,7 +372,10 @@ fun RegisterScreen(
                     ) {
                         RegField(
                             value = username,
-                            onValueChange = { username = it; usernameError = null },
+                            onValueChange = {
+                                username = it
+                                usernameError = null
+                            },
                             label = "Username",
                             placeholder = "Masukkan username",
                             icon = Icons.Filled.Person,
@@ -388,7 +388,10 @@ fun RegisterScreen(
 
                         RegField(
                             value = email,
-                            onValueChange = { email = it; emailError = null },
+                            onValueChange = {
+                                email = it
+                                emailError = null
+                            },
                             label = "Email",
                             placeholder = "nama@email.com",
                             icon = Icons.Filled.Email,
@@ -401,7 +404,11 @@ fun RegisterScreen(
 
                         RegField(
                             value = password,
-                            onValueChange = { password = it; passwordError = null },
+                            onValueChange = {
+                                password = it
+                                passwordError = null
+                                if (confirmError != null) confirmError = null
+                            },
                             label = "Password",
                             placeholder = "Minimal 6 karakter",
                             icon = Icons.Filled.Lock,
@@ -420,7 +427,10 @@ fun RegisterScreen(
 
                         RegField(
                             value = confirmPassword,
-                            onValueChange = { confirmPassword = it; confirmError = null },
+                            onValueChange = {
+                                confirmPassword = it
+                                confirmError = null
+                            },
                             label = "Konfirmasi password",
                             placeholder = "Ulangi password",
                             icon = Icons.Filled.Lock,
@@ -452,7 +462,6 @@ fun RegisterScreen(
                             }
                         }
 
-                        // Tombol Daftar dengan gradient
                         Button(
                             onClick = { kirim() },
                             enabled = !isLoading,
@@ -479,7 +488,7 @@ fun RegisterScreen(
                                     .alpha(if (isLoading) 0.65f else 1f)
                                     .background(
                                         Brush.horizontalGradient(
-                                            listOf(RegRoseDeep, RegRoseButton)
+                                            listOf(RegAccentDeep, RegAccentMain)
                                         )
                                     ),
                                 contentAlignment = Alignment.Center
@@ -504,7 +513,6 @@ fun RegisterScreen(
                 }
             }
 
-            // ===== Sudah punya akun? =====
             AnimatedVisibility(
                 visible = visible,
                 enter = fadeIn(tween(800)),
@@ -512,7 +520,7 @@ fun RegisterScreen(
             ) {
                 val masukText = buildAnnotatedString {
                     withStyle(SpanStyle(color = RegCocoaSubtle)) { append("Sudah punya akun? ") }
-                    withStyle(SpanStyle(color = RegRoseText, fontWeight = FontWeight.Bold)) {
+                    withStyle(SpanStyle(color = RegAccentText, fontWeight = FontWeight.Bold)) {
                         append("Masuk di sini")
                     }
                 }

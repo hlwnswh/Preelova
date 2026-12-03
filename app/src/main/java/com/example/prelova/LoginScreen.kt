@@ -40,6 +40,7 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -82,32 +83,32 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Palet sama dengan RegisterScreen (Warm Cream + Mocha + Rose)
-private val LogCream = Color(0xFFF7EEDD)
-private val LogCardBg = Color(0xFFFFFCF8)
-private val LogRoseDeep = Color(0xFF9E3F57)
-private val LogRoseButton = Color(0xFFC8647B)
-private val LogRoseSoft = Color(0xFFE59AA9)
-private val LogRoseText = Color(0xFFA64960)
+// Palet sama dengan RegisterScreen (Dark Mahogany Wood + Warm Cream)
+private val LogCream = Color(0xFFF9F3EA)
+private val LogCardBg = Color(0xFFFFFEFB)
+private val LogAccentDeep = Color(0xFF2B1B17)    // Dark Mahogany Wood
+private val LogAccentMain = Color(0xFF422922)    // Rich Mahogany Brown
+private val LogAccentSoft = Color(0xFF5D3C32)    // Warm Mahogany Glow
+private val LogAccentText = Color(0xFF3B241E)    // Teks & fokus mahoni pekat
 private val LogCocoaInk = Color(0xFF3E2922)
 private val LogCocoaSubtle = Color(0xFF7A635A)
-private val LogSoftLine = Color(0xFFE3D5C5)
+private val LogSoftLine = Color(0xFFE5D9CA)
 private val LogError = Color(0xFFB91C1C)
 private val LogSuccess = Color(0xFF1B7A43)
 
 @Composable
 private fun logFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = LogRoseButton,
+    focusedBorderColor = LogAccentMain,
     unfocusedBorderColor = LogSoftLine,
     errorBorderColor = LogError,
-    focusedLabelColor = LogRoseText,
+    focusedLabelColor = LogAccentText,
     unfocusedLabelColor = LogCocoaSubtle,
-    cursorColor = LogRoseText,
-    focusedLeadingIconColor = LogRoseButton,
+    cursorColor = LogAccentText,
+    focusedLeadingIconColor = LogAccentMain,
     unfocusedLeadingIconColor = LogCocoaSubtle,
     errorLeadingIconColor = LogError,
     focusedContainerColor = Color.White,
-    unfocusedContainerColor = Color(0xFFFBF7F1),
+    unfocusedContainerColor = Color(0xFFFCF9F4),
     errorContainerColor = Color.White,
     focusedTextColor = LogCocoaInk,
     unfocusedTextColor = LogCocoaInk
@@ -166,6 +167,97 @@ private fun MessageBanner(text: String, color: Color) {
 }
 
 @Composable
+private fun GoogleMark(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(18.dp)) {
+        val stroke = size.minDimension * 0.18f
+        val inset = stroke / 2f
+        val arcSize = Size(size.width - stroke, size.height - stroke)
+        val topLeft = Offset(inset, inset)
+
+        drawArc(
+            color = Color(0xFF4285F4),
+            startAngle = -35f,
+            sweepAngle = 95f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(width = stroke, cap = StrokeCap.Butt)
+        )
+        drawArc(
+            color = Color(0xFF34A853),
+            startAngle = 60f,
+            sweepAngle = 80f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(width = stroke, cap = StrokeCap.Butt)
+        )
+        drawArc(
+            color = Color(0xFFFBBC05),
+            startAngle = 140f,
+            sweepAngle = 70f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(width = stroke, cap = StrokeCap.Butt)
+        )
+        drawArc(
+            color = Color(0xFFEA4335),
+            startAngle = 210f,
+            sweepAngle = 115f,
+            useCenter = false,
+            topLeft = topLeft,
+            size = arcSize,
+            style = Stroke(width = stroke, cap = StrokeCap.Butt)
+        )
+        drawLine(
+            color = Color(0xFF4285F4),
+            start = Offset(size.width * 0.52f, size.height * 0.5f),
+            end = Offset(size.width - inset, size.height * 0.5f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Butt
+        )
+    }
+}
+
+@Composable
+private fun AppleMark(modifier: Modifier = Modifier, tint: Color = LogCocoaInk) {
+    Canvas(modifier = modifier.size(18.dp)) {
+        val w = size.width
+        val h = size.height
+
+        val body = Path().apply {
+            moveTo(w * 0.50f, h * 0.30f)
+            cubicTo(w * 0.38f, h * 0.20f, w * 0.16f, h * 0.28f, w * 0.18f, h * 0.54f)
+            cubicTo(w * 0.20f, h * 0.76f, w * 0.34f, h * 0.92f, w * 0.44f, h * 0.90f)
+            cubicTo(w * 0.48f, h * 0.89f, w * 0.49f, h * 0.86f, w * 0.50f, h * 0.86f)
+            cubicTo(w * 0.51f, h * 0.86f, w * 0.52f, h * 0.89f, w * 0.56f, h * 0.90f)
+            cubicTo(w * 0.66f, h * 0.92f, w * 0.80f, h * 0.76f, w * 0.82f, h * 0.56f)
+            cubicTo(w * 0.71f, h * 0.52f, w * 0.69f, h * 0.36f, w * 0.79f, h * 0.31f)
+            cubicTo(w * 0.72f, h * 0.22f, w * 0.58f, h * 0.23f, w * 0.50f, h * 0.30f)
+            close()
+        }
+        drawPath(path = body, color = tint, style = Fill)
+
+        val leaf = Path().apply {
+            moveTo(w * 0.52f, h * 0.21f)
+            cubicTo(w * 0.53f, h * 0.09f, w * 0.64f, h * 0.05f, w * 0.68f, h * 0.06f)
+            cubicTo(w * 0.69f, h * 0.15f, w * 0.60f, h * 0.22f, w * 0.52f, h * 0.21f)
+            close()
+        }
+        drawPath(path = leaf, color = tint, style = Fill)
+
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(w * 0.46f, h * 0.18f),
+            size = Size(w * 0.08f, h * 0.12f),
+            cornerRadius = CornerRadius(w * 0.04f, w * 0.04f),
+            style = Fill
+        )
+    }
+}
+
+@Composable
 fun LoginScreen(
     isLoading: Boolean = false,
     errorMessage: String? = null,
@@ -185,6 +277,13 @@ fun LoginScreen(
     var passwordError by remember { mutableStateOf<String?>(null) }
     var visible by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(emailAwal) {
+        if (emailAwal.isNotBlank()) {
+            email = emailAwal
+            emailError = null
+        }
+    }
 
     LaunchedEffect(Unit) { visible = true }
 
@@ -221,7 +320,7 @@ fun LoginScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // ===== Hero gradient rose dengan logo di badge putih =====
+            // ===== Hero gradasi Mahogany dengan logo di badge krem =====
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -229,7 +328,7 @@ fun LoginScreen(
                     .clip(RoundedCornerShape(bottomStart = 44.dp, bottomEnd = 44.dp))
                     .background(
                         Brush.linearGradient(
-                            colors = listOf(LogRoseDeep, LogRoseButton, LogRoseSoft)
+                            colors = listOf(LogAccentDeep, LogAccentMain, LogAccentSoft)
                         )
                     )
             ) {
@@ -237,17 +336,17 @@ fun LoginScreen(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .offset(x = 50.dp, y = (-40).dp)
-                        .size(180.dp)
+                        .size(170.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .background(Color.White.copy(alpha = 0.08f))
                 )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .offset(x = (-60).dp, y = 50.dp)
-                        .size(160.dp)
+                        .size(150.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f))
+                        .background(Color.White.copy(alpha = 0.06f))
                 )
 
                 Column(
@@ -255,51 +354,51 @@ fun LoginScreen(
                         .fillMaxSize()
                         .statusBarsPadding()
                         .padding(horizontal = 24.dp)
-                        .padding(bottom = 40.dp),
+                        .padding(bottom = 36.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = Color.White,
+                        color = LogCardBg,
                         shadowElevation = 8.dp,
-                        modifier = Modifier.size(92.dp)
+                        modifier = Modifier.size(84.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Image(
                                 painter = painterResource(id = R.drawable.logo_prelova_transparan),
                                 contentDescription = "Logo Prelova",
                                 contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(70.dp)
+                                modifier = Modifier.size(64.dp)
                             )
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = "Prelova",
-                        fontSize = 30.sp,
+                        fontSize = 28.sp,
                         fontWeight = FontWeight.ExtraBold,
                         fontFamily = FontFamily.Serif,
-                        letterSpacing = 0.5.sp,
+                        letterSpacing = 0.4.sp,
                         color = Color.White
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Selamat datang kembali. Masuk untuk lanjut belanja dan jualan.",
+                        text = "Ruang hangat untuk barang preloved pilihan.",
                         fontSize = 13.sp,
-                        color = Color.White.copy(alpha = 0.88f),
+                        color = Color.White.copy(alpha = 0.90f),
                         textAlign = TextAlign.Center
                     )
                 }
             }
 
-            // ===== Kartu form menimpa hero =====
+            // ===== Kartu form =====
             AnimatedVisibility(
                 visible = visible,
                 enter = fadeIn(tween(550)) + slideInVertically(tween(550)) { it / 8 },
                 modifier = Modifier
                     .padding(horizontal = 20.dp)
-                    .offset(y = (-34).dp)
+                    .offset(y = (-36).dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(28.dp),
@@ -310,9 +409,15 @@ fun LoginScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(horizontal = 20.dp, vertical = 22.dp)
                     ) {
+                        if (infoMessage != null) {
+                            MessageBanner(text = infoMessage, color = LogSuccess)
+                        }
+                        if (errorMessage != null) {
+                            MessageBanner(text = errorMessage, color = LogError)
+                        }
+
                         LogField(
                             value = email,
                             onValueChange = { email = it; emailError = null },
@@ -344,7 +449,7 @@ fun LoginScreen(
                                         text = if (showPassword) "Sembunyi" else "Lihat",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = LogRoseText
+                                        color = LogAccentText
                                     )
                                 }
                             },
@@ -356,13 +461,12 @@ fun LoginScreen(
                             keyboardActions = KeyboardActions(onDone = { kirim() })
                         )
 
-                        Spacer(modifier = Modifier.height(2.dp))
-
-                        // Remember me + Lupa password
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp, bottom = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -375,33 +479,32 @@ fun LoginScreen(
                                     checked = rememberMe,
                                     onCheckedChange = { rememberMe = it },
                                     colors = CheckboxDefaults.colors(
-                                        checkedColor = LogRoseButton,
+                                        checkedColor = LogAccentMain,
                                         uncheckedColor = LogCocoaSubtle,
                                         checkmarkColor = Color.White
-                                    )
+                                    ),
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Text("Ingat saya", fontSize = 12.5.sp, color = LogCocoaSubtle)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Ingat saya",
+                                    fontSize = 12.5.sp,
+                                    color = LogCocoaInk
+                                )
                             }
 
-                            TextButton(
-                                onClick = onForgotPasswordClick,
-                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = "Lupa password?",
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = LogRoseText
-                                )
-                            }
+                            Text(
+                                text = "Lupa password?",
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = LogAccentText,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { onForgotPasswordClick() }
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                            )
                         }
 
-                        Spacer(modifier = Modifier.height(6.dp))
-
-                        if (infoMessage != null) MessageBanner(infoMessage, LogSuccess)
-                        if (errorMessage != null) MessageBanner(errorMessage, LogError)
-
-                        // Tombol Login gradient
                         Button(
                             onClick = { kirim() },
                             enabled = !isLoading,
@@ -428,7 +531,7 @@ fun LoginScreen(
                                     .alpha(if (isLoading) 0.65f else 1f)
                                     .background(
                                         Brush.horizontalGradient(
-                                            listOf(LogRoseDeep, LogRoseButton)
+                                            listOf(LogAccentDeep, LogAccentMain)
                                         )
                                     ),
                                 contentAlignment = Alignment.Center
@@ -450,41 +553,73 @@ fun LoginScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(18.dp))
-
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            HorizontalDivider(modifier = Modifier.weight(1f), color = LogSoftLine)
+                            HorizontalDivider(
+                                modifier = Modifier.weight(1f),
+                                color = LogSoftLine
+                            )
                             Text(
-                                text = "Atau masuk dengan",
+                                text = "atau masuk dengan",
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
                                 color = LogCocoaSubtle,
                                 modifier = Modifier.padding(horizontal = 12.dp)
                             )
-                            HorizontalDivider(modifier = Modifier.weight(1f), color = LogSoftLine)
+                            HorizontalDivider(
+                                modifier = Modifier.weight(1f),
+                                color = LogSoftLine
+                            )
                         }
 
-                        Spacer(modifier = Modifier.height(14.dp))
-
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            SocialPillButton(
-                                label = "Google",
-                                isApple = false,
+                            OutlinedButton(
                                 onClick = onGoogleLoginClick,
+                                enabled = !isLoading,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, LogSoftLine),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = Color.White,
+                                    contentColor = LogCocoaInk
+                                ),
+                                contentPadding = PaddingValues(vertical = 12.dp),
                                 modifier = Modifier.weight(1f)
-                            )
-                            SocialPillButton(
-                                label = "Apple",
-                                isApple = true,
+                            ) {
+                                GoogleMark()
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Google",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+
+                            OutlinedButton(
                                 onClick = onAppleLoginClick,
+                                enabled = !isLoading,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, LogSoftLine),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = Color.White,
+                                    contentColor = LogCocoaInk
+                                ),
+                                contentPadding = PaddingValues(vertical = 12.dp),
                                 modifier = Modifier.weight(1f)
-                            )
+                            ) {
+                                AppleMark(tint = LogCocoaInk)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Apple",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                     }
                 }
@@ -498,8 +633,8 @@ fun LoginScreen(
             ) {
                 val daftarText = buildAnnotatedString {
                     withStyle(SpanStyle(color = LogCocoaSubtle)) { append("Belum punya akun? ") }
-                    withStyle(SpanStyle(color = LogRoseText, fontWeight = FontWeight.Bold)) {
-                        append("Daftar di sini")
+                    withStyle(SpanStyle(color = LogAccentText, fontWeight = FontWeight.Bold)) {
+                        append("Daftar sekarang")
                     }
                 }
                 Text(
@@ -515,86 +650,6 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
         }
-    }
-}
-
-@Composable
-private fun SocialPillButton(
-    label: String,
-    isApple: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, LogSoftLine),
-        modifier = modifier
-            .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 12.dp)
-        ) {
-            if (isApple) AppleMark(Modifier.size(18.dp)) else GmailMark(Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = LogCocoaInk)
-        }
-    }
-}
-
-@Composable
-private fun GmailMark(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val padX = w * 0.14f
-        val padY = h * 0.22f
-        val boxW = w - padX * 2
-        val boxH = h - padY * 2
-
-        drawRoundRect(
-            color = LogRoseText,
-            topLeft = Offset(padX, padY),
-            size = Size(boxW, boxH),
-            cornerRadius = CornerRadius(w * 0.08f, w * 0.08f),
-            style = Stroke(width = w * 0.09f)
-        )
-        val path = Path().apply {
-            moveTo(padX, padY + boxH * 0.12f)
-            lineTo(w * 0.5f, padY + boxH * 0.58f)
-            lineTo(padX + boxW, padY + boxH * 0.12f)
-        }
-        drawPath(path, color = LogRoseText, style = Stroke(width = w * 0.09f, cap = StrokeCap.Round))
-    }
-}
-
-@Composable
-private fun AppleMark(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        drawOval(
-            color = LogCocoaInk,
-            topLeft = Offset(w * 0.50f, h * 0.08f),
-            size = Size(w * 0.20f, h * 0.14f),
-            style = Fill
-        )
-        val applePath = Path().apply {
-            moveTo(w * 0.50f, h * 0.30f)
-            cubicTo(w * 0.34f, h * 0.22f, w * 0.16f, h * 0.38f, w * 0.22f, h * 0.64f)
-            cubicTo(w * 0.26f, h * 0.80f, w * 0.38f, h * 0.90f, w * 0.46f, h * 0.88f)
-            cubicTo(w * 0.49f, h * 0.87f, w * 0.50f, h * 0.85f, w * 0.50f, h * 0.85f)
-            cubicTo(w * 0.50f, h * 0.85f, w * 0.52f, h * 0.87f, w * 0.55f, h * 0.88f)
-            cubicTo(w * 0.64f, h * 0.90f, w * 0.76f, h * 0.79f, w * 0.79f, h * 0.65f)
-            cubicTo(w * 0.68f, h * 0.62f, w * 0.68f, h * 0.44f, w * 0.79f, h * 0.40f)
-            cubicTo(w * 0.73f, h * 0.29f, w * 0.60f, h * 0.25f, w * 0.50f, h * 0.30f)
-            close()
-        }
-        drawPath(path = applePath, color = LogCocoaInk, style = Fill)
     }
 }
 
