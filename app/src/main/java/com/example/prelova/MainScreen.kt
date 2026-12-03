@@ -106,7 +106,7 @@ private data class Produk(
     val fotoUri: String? = null
 )
 
-private val daftarKategori = listOf("Semua", "Fashion", "Elektronik", "Buku", "Hobi", "Lainnya")
+private val daftarKategori = listOf("Semua", "Fashion", "Elektronik", "Buku", "Lainnya")
 
 private val produkAwal = listOf(
     Produk("init-1", "Jaket Denim Pria", "Rp 85.000", "Bandung", "Fashion", "Jaket denim bekas layak pakai, kondisi bagus."),
@@ -115,7 +115,7 @@ private val produkAwal = listOf(
     Produk("init-4", "Kemeja Flanel", "Rp 45.000", "Tasikmalaya", "Fashion", "Bahan flanel adem, tidak ada robek."),
     Produk("init-5", "Headphone Bluetooth", "Rp 120.000", "Bandung", "Elektronik", "Suara jernih, baterai masih awet."),
     Produk("init-6", "Novel Bekas", "Rp 25.000", "Ciamis", "Buku", "Halaman lengkap, sampul terawat."),
-    Produk("init-7", "Gitar Akustik", "Rp 350.000", "Garut", "Hobi", "Senar aman, suara nyaring."),
+    Produk("init-7", "Gitar Akustik", "Rp 350.000", "Garut", "Elektronik", "Senar aman, suara nyaring."),
     Produk("init-8", "Kamera Pocket", "Rp 500.000", "Bandung", "Elektronik", "Lensa bersih, siap pakai.")
 )
 
@@ -178,7 +178,7 @@ fun MainScreen(
         }
     }
 
-    val tabTerpilih = if (tabAktif == 1) 2 else tabAktif
+    val tabTerpilih = if (tabAktif == 2 && mulaiDariCallCenter) 1 else tabAktif
 
     Scaffold(
         containerColor = MainCream,

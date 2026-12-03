@@ -66,7 +66,7 @@ data class BarangJualan(
     val fotoUri: String? = null
 )
 
-private val kategoriJual = listOf("Fashion", "Elektronik", "Buku", "Hobi", "Lainnya")
+private val kategoriJual = listOf("Fashion", "Elektronik", "Buku", "Lainnya")
 
 private fun formatHargaRupiah(nilai: Long): String {
     val formatter = NumberFormat.getNumberInstance(Locale("id", "ID"))
