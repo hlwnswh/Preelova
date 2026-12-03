@@ -1,3 +1,7 @@
+
+# =========================
+# ANDROID
+# =========================
 *.iml
 .gradle
 /local.properties
@@ -13,3 +17,26 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# =========================
+# BACKEND PHP - SECRET
+# =========================
+.env
+.env.*
+!.env.example
+**/config/database.php
+
+# SSL certificates
+*.pem
+*.cer
+*.crt
+*.key
+google-chain.txt
+
+# Composer
+composer.phar
+vendor/
+
+# Temporary files
+*.log
+Thumbs.db
