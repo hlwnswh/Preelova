@@ -1,0 +1,21 @@
+# Konfigurasi database dan rahasia
+.env
+.env.*
+!.env.example
+config/database.php
+
+# Sertifikat SSL
+*.pem
+*.cer
+*.crt
+*.key
+google-chain.txt
+
+# Composer
+composer.phar
+vendor/
+
+# File sementara
+*.log
+.DS_Store
+Thumbs.db
