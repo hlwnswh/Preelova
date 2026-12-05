@@ -80,22 +80,22 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
 // ---------- Palet Mahogany + Warm Cream ----------
-private val MainCream = Color(0xFFF9F3EA)
-private val MainCardBg = Color(0xFFFFFEFB)
-private val MainAccentDeep = Color(0xFF2B1B17)
-private val MainAccentMain = Color(0xFF422922)
-private val MainAccentSoft = Color(0xFF5D3C32)
-private val MainAccentText = Color(0xFF3B241E)
-private val MainCocoaInk = Color(0xFF3E2922)
-private val MainCocoaSubtle = Color(0xFF7A635A)
-private val MainSoftLine = Color(0xFFE5D9CA)
-private val MainError = Color(0xFFB91C1C)
+internal val MainCream = Color(0xFFF9F3EA)
+internal val MainCardBg = Color(0xFFFFFEFB)
+internal val MainAccentDeep = Color(0xFF2B1B17)
+internal val MainAccentMain = Color(0xFF422922)
+internal val MainAccentSoft = Color(0xFF5D3C32)
+internal val MainAccentText = Color(0xFF3B241E)
+internal val MainCocoaInk = Color(0xFF3E2922)
+internal val MainCocoaSubtle = Color(0xFF7A635A)
+internal val MainSoftLine = Color(0xFFE5D9CA)
+internal val MainError = Color(0xFFB91C1C)
 
 // Aksen tambahan yang sangat halus (satu keluarga dengan mahogany)
-private val MainSand = Color(0xFFF1E6D6)
-private val MainGold = Color(0xFFC9A66B)
+internal val MainSand = Color(0xFFF1E6D6)
+internal val MainGold = Color(0xFFC9A66B)
 
-private val GradasiMahogany: Brush
+internal val GradasiMahogany: Brush
     get() = Brush.linearGradient(listOf(MainAccentDeep, MainAccentMain, MainAccentSoft))
 
 // ---------- Data contoh ----------
@@ -168,7 +168,8 @@ fun MainScreen(
         mutableStateListOf<ItemTokoSaya>()
     }
 
-    val daftarPesan = remember {
+    // Percakapan Call Center (pembeli <-> admin)
+    val pesanCallCenter = remember {
         mutableStateListOf(
             PesanItem(
                 teks = "Halo, ada yang bisa dibantu soal barang atau akun di Preelova?",
@@ -178,12 +179,23 @@ fun MainScreen(
         )
     }
 
+    // Percakapan Chat (pembeli <-> penjual): satu percakapan per penjual,
+    // terpisah dari Call Center
+    val daftarPercakapan = remember {
+        mutableStateListOf<PercakapanPenjual>().apply { addAll(contohPercakapanPenjual()) }
+    }
+    var percakapanTerpilihId by rememberSaveable { mutableStateOf<String?>(null) }
+
     BackHandler(enabled = tabAktif == 3 && (bukaJualBarang || bukaTokoSaya)) {
         if (bukaJualBarang) {
             bukaJualBarang = false
         } else {
             bukaTokoSaya = false
         }
+    }
+
+    BackHandler(enabled = tabAktif == 2 && !mulaiDariCallCenter && percakapanTerpilihId != null) {
+        percakapanTerpilihId = null
     }
 
     val tabTerpilih = if (tabAktif == 2 && mulaiDariCallCenter) 1 else tabAktif
@@ -201,7 +213,10 @@ fun MainScreen(
                             bukaTokoSaya = false
                             tabAktif = 2
                         } else {
-                            if (index == 2) mulaiDariCallCenter = false
+                            if (index == 2) {
+                                mulaiDariCallCenter = false
+                                percakapanTerpilihId = null
+                            }
                             if (index != 3) {
                                 bukaJualBarang = false
                                 bukaTokoSaya = false
@@ -230,10 +245,18 @@ fun MainScreen(
                         tabAktif = 3
                     }
                 )
-                2 -> ChatScreen(
-                    dariCallCenter = mulaiDariCallCenter,
-                    daftarPesan = daftarPesan
-                )
+                2 -> if (mulaiDariCallCenter) {
+                    ChatScreen(
+                        dariCallCenter = true,
+                        daftarPesan = pesanCallCenter
+                    )
+                } else {
+                    SellerChatScreen(
+                        daftarPercakapan = daftarPercakapan,
+                        percakapanTerpilihId = percakapanTerpilihId,
+                        onPilihPercakapan = { percakapanTerpilihId = it }
+                    )
+                }
                 3 -> {
                     when {
                         bukaJualBarang -> {
@@ -388,12 +411,12 @@ private fun NavItem(tab: TabItem, selected: Boolean, onClick: () -> Unit) {
 
 // ---------- Ikon garis tipis (digambar sendiri, tanpa library tambahan) ----------
 
-private enum class Ikon {
+internal enum class Ikon {
     Cari, Tutup, Beranda, Telepon, Chat, Profil, Lokasi, Tas, Toko, Keluar, Kirim, Kanan
 }
 
 @Composable
-private fun IkonGaris(
+internal fun IkonGaris(
     ikon: Ikon,
     warna: Color,
     modifier: Modifier = Modifier,
@@ -521,7 +544,7 @@ private fun IkonGaris(
 }
 
 @Composable
-private fun KolomCari(
+internal fun KolomCari(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
