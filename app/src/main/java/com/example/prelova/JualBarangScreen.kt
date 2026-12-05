@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,8 +18,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -27,12 +29,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,9 +44,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,6 +58,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.NumberFormat
 import java.util.Locale
+
+// Palet sama dengan Toko Saya (Dark Mahogany + Warm Cream)
+private val JualCream = Color(0xFFF9F3EA)
+private val JualCardBg = Color(0xFFFFFEFB)
+private val JualSand = Color(0xFFF1E6D6)
+private val JualAccentMain = Color(0xFF422922)
+private val JualAccentText = Color(0xFF3B241E)
+private val JualCocoaInk = Color(0xFF3E2922)
+private val JualCocoaSubtle = Color(0xFF7A635A)
+private val JualSoftLine = Color(0xFFE5D9CA)
+private val JualError = Color(0xFFB91C1C)
 
 data class BarangJualan(
     val judul: String,
@@ -105,13 +118,13 @@ fun FotoBarangPreview(
         )
     } else {
         Box(
-            modifier = modifier.background(MaterialTheme.colorScheme.primaryContainer),
+            modifier = modifier.background(JualSand),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "Belum ada foto dipilih",
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = JualCocoaSubtle
             )
         }
     }
@@ -140,49 +153,50 @@ fun JualBarangScreen(
     }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = MaterialTheme.colorScheme.primary,
-        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
-        cursorColor = MaterialTheme.colorScheme.primary,
-        focusedContainerColor = MaterialTheme.colorScheme.surface,
-        unfocusedContainerColor = MaterialTheme.colorScheme.surface
+        focusedBorderColor = JualAccentMain,
+        unfocusedBorderColor = JualSoftLine,
+        focusedLabelColor = JualAccentMain,
+        unfocusedLabelColor = JualCocoaSubtle,
+        focusedTextColor = JualCocoaInk,
+        unfocusedTextColor = JualCocoaInk,
+        focusedPlaceholderColor = JualCocoaSubtle.copy(alpha = 0.6f),
+        unfocusedPlaceholderColor = JualCocoaSubtle.copy(alpha = 0.6f),
+        cursorColor = JualAccentMain,
+        focusedContainerColor = JualCardBg,
+        unfocusedContainerColor = JualCardBg
     )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(JualCream)
+            .statusBarsPadding()
+            .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(onClick = onKembali) {
-                Text("‹ Kembali", fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "Jual Barang",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-
+        // Tombol "Kembali" dihapus: pakai tombol back bawaan HP
+        Text(
+            text = "Jual Barang",
+            fontSize = 22.sp,
+            fontWeight = FontWeight.ExtraBold,
+            fontFamily = FontFamily.Serif,
+            color = JualCocoaInk,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
         Text(
             text = "Lengkapi detail barang bekas yang ingin kamu jual",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.5.sp,
+            color = JualCocoaSubtle,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        Card(
+        Surface(
             shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+            color = JualCardBg,
+            shadowElevation = 6.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -190,7 +204,7 @@ fun JualBarangScreen(
                     text = "Upload Foto Barang",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = JualCocoaInk
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -199,11 +213,7 @@ fun JualBarangScreen(
                         .fillMaxWidth()
                         .height(165.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
-                            shape = RoundedCornerShape(16.dp)
-                        )
+                        .border(1.dp, JualSoftLine, RoundedCornerShape(16.dp))
                         .clickable { pilihFotoLauncher.launch("image/*") },
                     contentAlignment = Alignment.Center
                 ) {
@@ -222,17 +232,18 @@ fun JualBarangScreen(
                     OutlinedButton(
                         onClick = { pilihFotoLauncher.launch("image/*") },
                         shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, JualSoftLine),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
                             text = if (fotoUriString != null) "Ganti Foto" else "Pilih dari Galeri",
-                            color = MaterialTheme.colorScheme.primary,
+                            color = JualAccentText,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     if (fotoUriString != null) {
                         TextButton(onClick = { fotoUriString = null }) {
-                            Text("Hapus Foto", color = MaterialTheme.colorScheme.error)
+                            Text("Hapus Foto", color = JualError)
                         }
                     }
                 }
@@ -276,29 +287,31 @@ fun JualBarangScreen(
                     text = "Kategori",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = JualCocoaInk
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(kategoriJual) { kategori ->
                         val aktif = kategori == kategoriTerpilih
+                        val bentuk = RoundedCornerShape(50)
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(
-                                    if (aktif) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.background
+                                .clip(bentuk)
+                                .background(if (aktif) JualAccentMain else Color.Transparent)
+                                .border(
+                                    1.dp,
+                                    if (aktif) JualAccentMain else JualSoftLine,
+                                    bentuk
                                 )
                                 .clickable { kategoriTerpilih = kategori }
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .padding(horizontal = 18.dp, vertical = 9.dp)
                         ) {
                             Text(
                                 text = kategori,
-                                fontSize = 13.sp,
+                                fontSize = 12.5.sp,
                                 fontWeight = if (aktif) FontWeight.Bold else FontWeight.Medium,
-                                color = if (aktif) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (aktif) Color.White else JualCocoaSubtle
                             )
                         }
                     }
@@ -338,7 +351,7 @@ fun JualBarangScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = pesanError!!,
-                        color = MaterialTheme.colorScheme.error,
+                        color = JualError,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -377,7 +390,10 @@ fun JualBarangScreen(
                         }
                     },
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = JualAccentMain,
+                        contentColor = Color.White
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
@@ -390,14 +406,17 @@ fun JualBarangScreen(
                 OutlinedButton(
                     onClick = onKembali,
                     shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, JualSoftLine),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
                 ) {
-                    Text("Batal", color = MaterialTheme.colorScheme.primary)
+                    Text("Batal", color = JualAccentText)
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
 

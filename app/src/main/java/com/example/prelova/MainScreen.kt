@@ -11,13 +11,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -141,12 +145,16 @@ private data class PesanItem(
 
 // ---------- Kerangka utama + bottom navigation ----------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MainScreen(
     namaPengguna: String = "Pengguna Preelova",
     emailPengguna: String = "email@contoh.com",
     onLogout: () -> Unit = {}
 ) {
+    // true kalau keyboard sedang terbuka -> nav bar disembunyikan
+    val keyboardTerbuka = WindowInsets.isImeVisible
+
     var tabAktif by rememberSaveable { mutableStateOf(0) }
     var mulaiDariCallCenter by rememberSaveable { mutableStateOf(false) }
     var bukaJualBarang by rememberSaveable { mutableStateOf(false) }
@@ -183,24 +191,26 @@ fun MainScreen(
     Scaffold(
         containerColor = MainCream,
         bottomBar = {
-            BottomBarMelayang(
-                tabTerpilih = tabTerpilih,
-                onTabClick = { index ->
-                    if (index == 1) {
-                        mulaiDariCallCenter = true
-                        bukaJualBarang = false
-                        bukaTokoSaya = false
-                        tabAktif = 2
-                    } else {
-                        if (index == 2) mulaiDariCallCenter = false
-                        if (index != 3) {
+            if (!keyboardTerbuka) {
+                BottomBarMelayang(
+                    tabTerpilih = tabTerpilih,
+                    onTabClick = { index ->
+                        if (index == 1) {
+                            mulaiDariCallCenter = true
                             bukaJualBarang = false
                             bukaTokoSaya = false
+                            tabAktif = 2
+                        } else {
+                            if (index == 2) mulaiDariCallCenter = false
+                            if (index != 3) {
+                                bukaJualBarang = false
+                                bukaTokoSaya = false
+                            }
+                            tabAktif = index
                         }
-                        tabAktif = index
                     }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
         Box(
@@ -887,6 +897,7 @@ private fun ChatScreen(
             .fillMaxSize()
             .background(MainCream)
             .statusBarsPadding()
+            .imePadding() // <- naikkan layar chat saat keyboard muncul
             .padding(horizontal = 18.dp, vertical = 12.dp)
     ) {
         // Header

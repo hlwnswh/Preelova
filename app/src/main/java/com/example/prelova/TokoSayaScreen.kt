@@ -75,27 +75,13 @@ fun TokoSayaScreen(
             .background(TokoCream)
             .statusBarsPadding()
     ) {
-        // ===== Top bar =====
+        // ===== Top bar (tombol "Kembali" dihapus, pakai tombol back bawaan HP) =====
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 6.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
+                .padding(start = 20.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(
-                onClick = onKembali,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = "‹ Kembali",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
-                    color = TokoAccentText
-                )
-            }
-
-            Spacer(modifier = Modifier.width(4.dp))
-
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Toko Saya",
