@@ -1,3 +1,4 @@
+
 package com.example.prelova
 
 import androidx.compose.runtime.Composable
@@ -8,7 +9,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun LoginRoute(
-    onLoginSuccess: (nama: String, email: String) -> Unit,
+    onLoginSuccess: (nama: String, email: String, role: String) -> Unit,
     onGoToRegister: () -> Unit,
     interceptLogin: (email: String, password: String) -> Boolean = { _, _ -> false },
     emailAwal: String = "",
@@ -24,8 +25,9 @@ fun LoginRoute(
         if (state.loginSuccess) {
             val nama = state.userName
             val email = state.userEmail
+            val role = state.userRole
             viewModel.clearState()
-            onLoginSuccess(nama, email)
+            onLoginSuccess(nama, email, role)
         }
     }
 
@@ -35,7 +37,9 @@ fun LoginRoute(
         infoMessage = infoMessage,
         emailAwal = emailAwal,
         onLoginClick = { email, password, _ ->
-            if (!interceptLogin(email, password)) viewModel.login(email, password)
+            if (!interceptLogin(email, password)) {
+                viewModel.login(email, password)
+            }
         },
         onGoogleLoginClick = onGoogleLoginClick,
         onAppleLoginClick = onAppleLoginClick,
@@ -72,6 +76,40 @@ fun RegisterRoute(
         onLoginClick = {
             viewModel.clearState()
             onGoToLogin()
+        }
+    )
+}
+
+@Composable
+fun OtpRoute(
+    email: String,
+    onOtpSuccess: () -> Unit,
+    onBackToRegister: () -> Unit,
+    viewModel: AuthViewModel = viewModel()
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.otpSuccess) {
+        if (state.otpSuccess) {
+            viewModel.clearState()
+            onOtpSuccess()
+        }
+    }
+
+    OtpVerificationScreen(
+        email = email,
+        isLoading = state.isLoading,
+        errorMessage = state.errorMessage,
+        infoMessage = state.infoMessage,
+        onVerifyClick = { otp ->
+            viewModel.verifyOtp(email, otp)
+        },
+        onResendClick = {
+            viewModel.resendOtp(email)
+        },
+        onBackClick = {
+            viewModel.clearState()
+            onBackToRegister()
         }
     )
 }

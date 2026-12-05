@@ -11,13 +11,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -43,7 +47,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,11 +55,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -73,50 +76,54 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 
 // ---------- Palet Mahogany + Warm Cream ----------
-private val MainCream = Color(0xFFF9F3EA)
-private val MainCardBg = Color(0xFFFFFEFB)
-private val MainAccentDeep = Color(0xFF2B1B17)
-private val MainAccentMain = Color(0xFF422922)
-private val MainAccentSoft = Color(0xFF5D3C32)
-private val MainAccentText = Color(0xFF3B241E)
-private val MainCocoaInk = Color(0xFF3E2922)
-private val MainCocoaSubtle = Color(0xFF7A635A)
-private val MainSoftLine = Color(0xFFE5D9CA)
-private val MainError = Color(0xFFB91C1C)
+internal val MainCream = Color(0xFFF9F3EA)
+internal val MainCardBg = Color(0xFFFFFEFB)
+internal val MainAccentDeep = Color(0xFF2B1B17)
+internal val MainAccentMain = Color(0xFF422922)
+internal val MainAccentSoft = Color(0xFF5D3C32)
+internal val MainAccentText = Color(0xFF3B241E)
+internal val MainCocoaInk = Color(0xFF3E2922)
+internal val MainCocoaSubtle = Color(0xFF7A635A)
+internal val MainSoftLine = Color(0xFFE5D9CA)
+internal val MainError = Color(0xFFB91C1C)
 
 // Aksen tambahan yang sangat halus (satu keluarga dengan mahogany)
-private val MainSand = Color(0xFFF1E6D6)
-private val MainGold = Color(0xFFC9A66B)
+internal val MainSand = Color(0xFFF1E6D6)
+internal val MainGold = Color(0xFFC9A66B)
 
-private val GradasiMahogany: Brush
+internal val GradasiMahogany: Brush
     get() = Brush.linearGradient(listOf(MainAccentDeep, MainAccentMain, MainAccentSoft))
 
 // ---------- Data contoh ----------
 
-private data class Produk(
+// internal supaya bisa dipakai ProdukDetailScreen.kt, TokoSayaStatus.kt, dan AdminDashboardScreen.kt
+internal data class Produk(
     val id: String,
     val judul: String,
     val harga: String,
     val lokasi: String,
     val kategori: String,
     val deskripsi: String = "",
-    val fotoUri: String? = null
+    val fotoUri: String? = null,
+    val namaPenjual: String = "Penjual Preelova",
+    val emailPenjual: String = "",
+    val status: StatusProduk = StatusProduk.DISETUJUI,
+    val catatan: String? = null
 )
 
 private val daftarKategori = listOf("Semua", "Fashion", "Elektronik", "Buku", "Lainnya")
 
 private val produkAwal = listOf(
-    Produk("init-1", "Jaket Denim Pria", "Rp 85.000", "Bandung", "Fashion", "Jaket denim bekas layak pakai, kondisi bagus."),
-    Produk("init-2", "Sepatu Sneakers", "Rp 150.000", "Jakarta", "Fashion", "Sneakers kasual nyaman dipakai sehari-hari."),
-    Produk("init-3", "Tas Ransel", "Rp 70.000", "Banjar", "Fashion", "Ransel muat laptop dan keperluan kuliah."),
-    Produk("init-4", "Kemeja Flanel", "Rp 45.000", "Tasikmalaya", "Fashion", "Bahan flanel adem, tidak ada robek."),
-    Produk("init-5", "Headphone Bluetooth", "Rp 120.000", "Bandung", "Elektronik", "Suara jernih, baterai masih awet."),
-    Produk("init-6", "Novel Bekas", "Rp 25.000", "Ciamis", "Buku", "Halaman lengkap, sampul terawat."),
-    Produk("init-7", "Gitar Akustik", "Rp 350.000", "Garut", "Elektronik", "Senar aman, suara nyaring."),
-    Produk("init-8", "Kamera Pocket", "Rp 500.000", "Bandung", "Elektronik", "Lensa bersih, siap pakai.")
+    Produk("init-1", "Jaket Denim Pria", "Rp 85.000", "Bandung", "Fashion", "Jaket denim bekas layak pakai, kondisi bagus.", namaPenjual = "Toko Denim Bandung"),
+    Produk("init-2", "Sepatu Sneakers", "Rp 150.000", "Jakarta", "Fashion", "Sneakers kasual nyaman dipakai sehari-hari.", namaPenjual = "Sneakers Second JKT"),
+    Produk("init-3", "Tas Ransel", "Rp 70.000", "Banjar", "Fashion", "Ransel muat laptop dan keperluan kuliah.", namaPenjual = "Lapak Tas Banjar"),
+    Produk("init-4", "Kemeja Flanel", "Rp 45.000", "Tasikmalaya", "Fashion", "Bahan flanel adem, tidak ada robek.", namaPenjual = "Preloved Tasik"),
+    Produk("init-5", "Headphone Bluetooth", "Rp 120.000", "Bandung", "Elektronik", "Suara jernih, baterai masih awet.", namaPenjual = "Audio Bekas Bdg"),
+    Produk("init-6", "Novel Bekas", "Rp 25.000", "Ciamis", "Buku", "Halaman lengkap, sampul terawat.", namaPenjual = "Rak Buku Ciamis"),
+    Produk("init-7", "Gitar Akustik", "Rp 350.000", "Garut", "Elektronik", "Senar aman, suara nyaring.", namaPenjual = "Musik Garut Store"),
+    Produk("init-8", "Kamera Pocket", "Rp 500.000", "Bandung", "Elektronik", "Lensa bersih, siap pakai.", namaPenjual = "Kamera Second Bdg")
 )
 
 private data class TabItem(val label: String, val ikon: Ikon)
@@ -141,26 +148,46 @@ private data class PesanItem(
 
 // ---------- Kerangka utama + bottom navigation ----------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MainScreen(
     namaPengguna: String = "Pengguna Preelova",
     emailPengguna: String = "email@contoh.com",
     onLogout: () -> Unit = {}
 ) {
+    // true kalau keyboard sedang terbuka -> nav bar disembunyikan
+    val keyboardTerbuka = WindowInsets.isImeVisible
+
     var tabAktif by rememberSaveable { mutableStateOf(0) }
     var mulaiDariCallCenter by rememberSaveable { mutableStateOf(false) }
     var bukaJualBarang by rememberSaveable { mutableStateOf(false) }
     var bukaTokoSaya by rememberSaveable { mutableStateOf(false) }
+    var bukaAdminDashboard by rememberSaveable { mutableStateOf(false) }
+    var produkDetailId by rememberSaveable { mutableStateOf<String?>(null) }
 
+    // Semua produk (semua status). Beranda hanya menampilkan yang DISETUJUI.
     val daftarProduk = remember {
         mutableStateListOf<Produk>().apply { addAll(produkAwal) }
     }
 
-    val barangTokoSaya = remember {
-        mutableStateListOf<ItemTokoSaya>()
+    // Produk milik pengguna yang sedang login (untuk Toko Saya)
+    val emailSaya = emailPengguna.trim().lowercase()
+    val produkSaya = daftarProduk.filter { it.emailPenjual == emailSaya }
+    val jumlahMenungguAdmin = daftarProduk.count { it.status == StatusProduk.MENUNGGU }
+
+    // Detail hanya boleh dibuka kalau sudah disetujui, atau kalau milik sendiri
+    val produkDetail = daftarProduk.firstOrNull {
+        it.id == produkDetailId &&
+                (it.status == StatusProduk.DISETUJUI || it.emailPenjual == emailSaya)
     }
 
-    val daftarPesan = remember {
+    fun ubahStatus(id: String, status: StatusProduk, catatan: String? = null) {
+        val i = daftarProduk.indexOfFirst { it.id == id }
+        if (i >= 0) daftarProduk[i] = daftarProduk[i].copy(status = status, catatan = catatan)
+    }
+
+    // Percakapan Call Center (pembeli <-> admin)
+    val pesanCallCenter = remember {
         mutableStateListOf(
             PesanItem(
                 teks = "Halo, ada yang bisa dibantu soal barang atau akun di Preelova?",
@@ -170,12 +197,24 @@ fun MainScreen(
         )
     }
 
-    BackHandler(enabled = tabAktif == 3 && (bukaJualBarang || bukaTokoSaya)) {
-        if (bukaJualBarang) {
-            bukaJualBarang = false
-        } else {
-            bukaTokoSaya = false
+    // Percakapan Chat (pembeli <-> penjual) disimpan di ChatStore
+    var percakapanTerpilihId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    BackHandler(enabled = tabAktif == 3 && (bukaJualBarang || bukaTokoSaya || bukaAdminDashboard)) {
+        when {
+            bukaJualBarang -> bukaJualBarang = false
+            bukaTokoSaya -> bukaTokoSaya = false
+            bukaAdminDashboard -> bukaAdminDashboard = false
         }
+    }
+
+    BackHandler(enabled = tabAktif == 2 && !mulaiDariCallCenter && percakapanTerpilihId != null) {
+        percakapanTerpilihId = null
+    }
+
+    // Ditaruh paling akhir supaya diprioritaskan saat tombol back ditekan
+    BackHandler(enabled = produkDetail != null) {
+        produkDetailId = null
     }
 
     val tabTerpilih = if (tabAktif == 2 && mulaiDariCallCenter) 1 else tabAktif
@@ -183,24 +222,33 @@ fun MainScreen(
     Scaffold(
         containerColor = MainCream,
         bottomBar = {
-            BottomBarMelayang(
-                tabTerpilih = tabTerpilih,
-                onTabClick = { index ->
-                    if (index == 1) {
-                        mulaiDariCallCenter = true
-                        bukaJualBarang = false
-                        bukaTokoSaya = false
-                        tabAktif = 2
-                    } else {
-                        if (index == 2) mulaiDariCallCenter = false
-                        if (index != 3) {
+            if (!keyboardTerbuka) {
+                BottomBarMelayang(
+                    tabTerpilih = tabTerpilih,
+                    onTabClick = { index ->
+                        produkDetailId = null
+                        if (index == 1) {
+                            mulaiDariCallCenter = true
                             bukaJualBarang = false
                             bukaTokoSaya = false
+                            bukaAdminDashboard = false
+                            percakapanTerpilihId = null
+                            tabAktif = 2
+                        } else {
+                            if (index == 2) {
+                                mulaiDariCallCenter = false
+                                percakapanTerpilihId = null
+                            }
+                            if (index != 3) {
+                                bukaJualBarang = false
+                                bukaTokoSaya = false
+                                bukaAdminDashboard = false
+                            }
+                            tabAktif = index
                         }
-                        tabAktif = index
                     }
-                }
-            )
+                )
+            }
         }
     ) { innerPadding ->
         Box(
@@ -210,91 +258,137 @@ fun MainScreen(
                 .fillMaxSize()
                 .background(MainCream)
         ) {
-            when (tabAktif) {
+            if (produkDetail != null) {
+                ProdukDetailScreen(
+                    produk = produkDetail,
+                    adalahPemilik = produkDetail.emailPenjual == emailSaya,
+                    onKembali = { produkDetailId = null },
+                    onChatPenjual = { chatId ->
+                        produkDetailId = null
+                        mulaiDariCallCenter = false
+                        bukaJualBarang = false
+                        bukaTokoSaya = false
+                        bukaAdminDashboard = false
+                        percakapanTerpilihId = chatId
+                        tabAktif = 2
+                    }
+                )
+            } else when (tabAktif) {
                 0 -> BerandaScreen(
                     namaPengguna = namaPengguna,
                     daftarProduk = daftarProduk,
+                    onProdukClick = { produkDetailId = it },
                     onJualCepatClick = {
                         bukaJualBarang = true
                         bukaTokoSaya = false
+                        bukaAdminDashboard = false
                         tabAktif = 3
                     }
                 )
-                2 -> ChatScreen(
-                    dariCallCenter = mulaiDariCallCenter,
-                    daftarPesan = daftarPesan
-                )
+
+                2 -> if (mulaiDariCallCenter) {
+                    ChatScreen(
+                        dariCallCenter = true,
+                        daftarPesan = pesanCallCenter
+                    )
+                } else {
+                    val chatIdAktif = percakapanTerpilihId
+                    if (chatIdAktif != null) {
+                        SellerChatScreen(
+                            percakapanId = chatIdAktif,
+                            onBack = { percakapanTerpilihId = null }
+                        )
+                    } else {
+                        HalamanPesanScreen(
+                            onPilihPercakapan = { dipilihId ->
+                                percakapanTerpilihId = dipilihId
+                            }
+                        )
+                    }
+                }
+
                 3 -> {
                     when {
                         bukaJualBarang -> {
                             JualBarangScreen(
                                 onKembali = { bukaJualBarang = false },
                                 onUploadBarang = { barangBaru ->
-                                    val idBaru = System.currentTimeMillis().toString()
                                     daftarProduk.add(
                                         0,
                                         Produk(
-                                            id = idBaru,
+                                            id = System.currentTimeMillis().toString(),
                                             judul = barangBaru.judul,
                                             harga = barangBaru.harga,
                                             lokasi = barangBaru.lokasi,
                                             kategori = barangBaru.kategori,
                                             deskripsi = barangBaru.deskripsi,
-                                            fotoUri = barangBaru.fotoUri
-                                        )
-                                    )
-                                    barangTokoSaya.add(
-                                        0,
-                                        ItemTokoSaya(
-                                            id = idBaru,
-                                            judul = barangBaru.judul,
-                                            harga = barangBaru.harga,
-                                            lokasi = barangBaru.lokasi,
-                                            kategori = barangBaru.kategori,
-                                            deskripsi = barangBaru.deskripsi,
-                                            fotoUri = barangBaru.fotoUri
+                                            fotoUri = barangBaru.fotoUri,
+                                            namaPenjual = namaPengguna,
+                                            emailPenjual = emailSaya,
+                                            status = StatusProduk.MENUNGGU
                                         )
                                     )
                                     bukaJualBarang = false
-                                    bukaTokoSaya = false
-                                    tabAktif = 0
+                                    bukaTokoSaya = true
+                                    tabAktif = 3
                                 }
                             )
                         }
+
                         bukaTokoSaya -> {
-                            TokoSayaScreen(
+                            TokoSayaStatusScreen(
                                 namaToko = namaPengguna,
-                                daftarBarang = barangTokoSaya,
+                                daftarBarang = produkSaya,
                                 onKembali = { bukaTokoSaya = false },
                                 onTambahBarang = {
                                     bukaTokoSaya = false
                                     bukaJualBarang = true
                                 },
-                                onHapusBarang = { idHapus ->
-                                    barangTokoSaya.removeAll { it.id == idHapus }
-                                    daftarProduk.removeAll { it.id == idHapus }
+                                onLihatDetail = { produkDetailId = it },
+                                onHapusBarang = { id -> daftarProduk.removeAll { it.id == id } },
+                                onTandaiTerjual = { id -> ubahStatus(id, StatusProduk.TERJUAL) },
+                                onSimulasiSetujui = { id -> ubahStatus(id, StatusProduk.DISETUJUI) },
+                                onSimulasiTolak = { id ->
+                                    ubahStatus(id, StatusProduk.DITOLAK, "Foto kurang jelas")
                                 }
                             )
                         }
+
+                        bukaAdminDashboard -> {
+                            AdminDashboardScreen(
+                                daftarProduk = daftarProduk,
+                                onKembali = { bukaAdminDashboard = false },
+                                onSetujuiProduk = { id -> ubahStatus(id, StatusProduk.DISETUJUI) },
+                                onTolakProduk = { id, alasan ->
+                                    ubahStatus(id, StatusProduk.DITOLAK, alasan)
+                                }
+                            )
+                        }
+
                         else -> {
                             ProfilScreen(
                                 nama = namaPengguna,
                                 email = emailPengguna,
-                                jumlahBarangToko = barangTokoSaya.size,
+                                jumlahBarangToko = produkSaya.size,
+                                jumlahMenungguAdmin = jumlahMenungguAdmin,
                                 onJualBarangClick = { bukaJualBarang = true },
                                 onTokoSayaClick = { bukaTokoSaya = true },
+                                onAdminClick = { bukaAdminDashboard = true },
                                 onLogout = onLogout
                             )
                         }
                     }
                 }
+
                 else -> {
                     ProfilScreen(
                         nama = namaPengguna,
                         email = emailPengguna,
-                        jumlahBarangToko = barangTokoSaya.size,
+                        jumlahBarangToko = produkSaya.size,
+                        jumlahMenungguAdmin = jumlahMenungguAdmin,
                         onJualBarangClick = { bukaJualBarang = true },
                         onTokoSayaClick = { bukaTokoSaya = true },
+                        onAdminClick = { bukaAdminDashboard = true },
                         onLogout = onLogout
                     )
                 }
@@ -374,16 +468,14 @@ private fun NavItem(tab: TabItem, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-// ---------- Tab 1: Beranda ----------
+// ---------- Ikon garis tipis ----------
 
-// ---------- Ikon garis tipis (digambar sendiri, tanpa library tambahan) ----------
-
-private enum class Ikon {
+internal enum class Ikon {
     Cari, Tutup, Beranda, Telepon, Chat, Profil, Lokasi, Tas, Toko, Keluar, Kirim, Kanan
 }
 
 @Composable
-private fun IkonGaris(
+internal fun IkonGaris(
     ikon: Ikon,
     warna: Color,
     modifier: Modifier = Modifier,
@@ -511,7 +603,7 @@ private fun IkonGaris(
 }
 
 @Composable
-private fun KolomCari(
+internal fun KolomCari(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
@@ -568,17 +660,22 @@ private fun KolomCari(
     }
 }
 
+// ---------- Tab 1: Beranda ----------
+
 @Composable
 private fun BerandaScreen(
     namaPengguna: String,
     daftarProduk: List<Produk>,
+    onProdukClick: (String) -> Unit,
     onJualCepatClick: () -> Unit
 ) {
     var cari by rememberSaveable { mutableStateOf("") }
     var kategoriAktif by rememberSaveable { mutableStateOf("Semua") }
 
+    // Hanya produk yang sudah disetujui admin yang tampil di katalog
     val hasil = daftarProduk.filter {
-        (kategoriAktif == "Semua" || it.kategori == kategoriAktif) &&
+        it.status == StatusProduk.DISETUJUI &&
+                (kategoriAktif == "Semua" || it.kategori == kategoriAktif) &&
                 it.judul.contains(cari.trim(), ignoreCase = true)
     }
     val namaDepan = namaPengguna.trim().substringBefore(" ").ifBlank { "kamu" }
@@ -593,7 +690,6 @@ private fun BerandaScreen(
             .background(MainCream)
             .statusBarsPadding()
     ) {
-        // Header
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -633,12 +729,10 @@ private fun BerandaScreen(
             }
         }
 
-        // Banner
         item(span = { GridItemSpan(maxLineSpan) }) {
             BannerBeranda()
         }
 
-        // Pencarian
         item(span = { GridItemSpan(maxLineSpan) }) {
             KolomCari(
                 value = cari,
@@ -648,7 +742,6 @@ private fun BerandaScreen(
             )
         }
 
-        // Kategori
         item(span = { GridItemSpan(maxLineSpan) }) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(daftarKategori) { kategori ->
@@ -661,7 +754,6 @@ private fun BerandaScreen(
             }
         }
 
-        // Judul bagian
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(
                 modifier = Modifier
@@ -700,7 +792,7 @@ private fun BerandaScreen(
         }
 
         items(hasil, key = { it.id }) { produk ->
-            ProdukCard(produk)
+            ProdukCard(produk, onClick = { onProdukClick(produk.id) })
         }
     }
 }
@@ -713,7 +805,6 @@ private fun BannerBeranda() {
             .clip(RoundedCornerShape(26.dp))
             .background(GradasiMahogany)
     ) {
-        // Dekorasi lingkaran halus
         Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -748,86 +839,93 @@ private fun BannerBeranda() {
                 fontFamily = FontFamily.Serif,
                 color = Color.White
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Jual dan beli barang bekas berkualitas\ndi sekitarmu.",
+                text = "Diskusi langsung & COD aman tanpa ribet",
                 fontSize = 12.5.sp,
-                lineHeight = 18.sp,
-                color = Color.White.copy(alpha = 0.72f)
+                color = MainCream.copy(alpha = 0.85f)
             )
         }
     }
 }
 
 @Composable
-private fun KategoriChip(label: String, aktif: Boolean, onClick: () -> Unit) {
-    val bentuk = RoundedCornerShape(50)
+private fun KategoriChip(
+    label: String,
+    aktif: Boolean,
+    onClick: () -> Unit
+) {
+    val bg by animateColorAsState(
+        targetValue = if (aktif) MainAccentMain else MainCardBg,
+        label = "kategoriBg"
+    )
+    val fg by animateColorAsState(
+        targetValue = if (aktif) Color.White else MainCocoaInk,
+        label = "kategoriFg"
+    )
+
     Box(
         modifier = Modifier
-            .clip(bentuk)
-            .background(if (aktif) MainAccentMain else Color.Transparent)
-            .border(1.dp, if (aktif) MainAccentMain else MainSoftLine, bentuk)
+            .clip(RoundedCornerShape(50))
+            .background(bg)
+            .border(
+                width = 1.dp,
+                color = if (aktif) MainAccentMain else MainSoftLine,
+                shape = RoundedCornerShape(50)
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 9.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Text(
             text = label,
             fontSize = 12.5.sp,
             fontWeight = if (aktif) FontWeight.Bold else FontWeight.Medium,
-            color = if (aktif) Color.White else MainCocoaSubtle
+            color = fg
         )
     }
 }
 
 @Composable
-private fun ProdukCard(produk: Produk) {
+private fun ProdukCard(
+    produk: Produk,
+    onClick: () -> Unit
+) {
     Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MainCardBg),
-        border = BorderStroke(1.dp, MainSoftLine.copy(alpha = 0.7f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { /* TODO: buka detail produk */ }
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MainCardBg),
+        border = BorderStroke(1.dp, MainSoftLine)
     ) {
         Column {
-            Box {
-                FotoBarangPreview(
-                    fotoUri = produk.fotoUri,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(150.dp)
-                        .background(MainSand)
-                )
-                // Label kategori di atas foto
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(10.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.9f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = produk.kategori,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MainAccentText
-                    )
-                }
-            }
-            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            FotoBarangPreview(
+                fotoUri = produk.fotoUri,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp)
+                    .background(MainSand)
+            )
+            Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     text = produk.judul,
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Bold,
+                    color = MainCocoaInk,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MainCocoaInk
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(3.dp))
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = produk.harga,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontFamily = FontFamily.Serif,
+                    color = MainAccentText
+                )
+                Spacer(modifier = Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IkonGaris(Ikon.Lokasi, MainCocoaSubtle, ukuran = 13.dp, tebal = 2f)
+                    IkonGaris(Ikon.Lokasi, MainCocoaSubtle, ukuran = 13.dp, tebal = 1.8f)
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = produk.lokasi,
@@ -837,186 +935,112 @@ private fun ProdukCard(produk: Produk) {
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = produk.harga,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = FontFamily.Serif,
-                    color = MainAccentText
-                )
             }
         }
     }
 }
 
-// ---------- Tab Chat ----------
+// ---------- Tab Call Center ----------
 
 @Composable
 private fun ChatScreen(
     dariCallCenter: Boolean,
     daftarPesan: MutableList<PesanItem>
 ) {
-    var inputPesan by rememberSaveable { mutableStateOf("") }
-    val scrollState = rememberScrollState()
-
-    LaunchedEffect(daftarPesan.size, dariCallCenter) {
-        for (i in daftarPesan.indices) {
-            val item = daftarPesan[i]
-            if (item.status == StatusChat.TERKIRIM) {
-                if (item.dariPengguna) {
-                    delay(1200)
-                }
-                if (i in daftarPesan.indices) {
-                    daftarPesan[i] = daftarPesan[i].copy(status = StatusChat.DILIHAT)
-                }
-            }
-        }
-    }
-
-    // Otomatis turun ke pesan terbaru
-    LaunchedEffect(daftarPesan.size) {
-        delay(60)
-        scrollState.animateScrollTo(scrollState.maxValue)
-    }
-
-    val bisaKirim = inputPesan.trim().isNotEmpty()
+    var input by rememberSaveable { mutableStateOf("") }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MainCream)
             .statusBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 12.dp)
+            .imePadding()
     ) {
-        // Header
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(GradasiMahogany),
-                contentAlignment = Alignment.Center
-            ) {
-                IkonGaris(
-                    ikon = if (dariCallCenter) Ikon.Telepon else Ikon.Chat,
-                    warna = Color.White,
-                    ukuran = 23.dp
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
+        Surface(
+            color = MainCardBg,
+            shadowElevation = 2.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
                 Text(
-                    text = if (dariCallCenter) "Call Center" else "Chat",
-                    fontSize = 22.sp,
+                    text = if (dariCallCenter) "Call Center Preelova" else "Bantuan",
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     fontFamily = FontFamily.Serif,
                     color = MainCocoaInk
                 )
                 Text(
-                    text = if (dariCallCenter) {
-                        "Bantuan & layanan pelanggan Preelova"
-                    } else {
-                        "Pesan masuk & obrolan"
-                    },
-                    fontSize = 12.5.sp,
+                    text = "Tim bantuan siap membantu kendala akun & transaksi COD",
+                    fontSize = 12.sp,
                     color = MainCocoaSubtle
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
-        HorizontalDivider(color = MainSoftLine)
-
-        // Daftar pesan
         Column(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(scrollState)
-                .padding(vertical = 14.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            daftarPesan.forEach { pesan ->
-                val bentuk = if (pesan.dariPengguna) {
-                    RoundedCornerShape(20.dp, 20.dp, 4.dp, 20.dp)
-                } else {
-                    RoundedCornerShape(20.dp, 20.dp, 20.dp, 4.dp)
-                }
-
-                Box(
+            daftarPesan.forEach { item ->
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = if (pesan.dariPengguna) Alignment.CenterEnd else Alignment.CenterStart
+                    horizontalAlignment = if (item.dariPengguna) Alignment.End else Alignment.Start
                 ) {
-                    Column(
+                    Box(
                         modifier = Modifier
                             .widthIn(max = 280.dp)
-                            .clip(bentuk)
-                            .background(if (pesan.dariPengguna) MainAccentMain else MainCardBg)
-                            .then(
-                                if (pesan.dariPengguna) Modifier
-                                else Modifier.border(1.dp, MainSoftLine, bentuk)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(if (item.dariPengguna) MainAccentMain else MainCardBg)
+                            .border(
+                                width = if (item.dariPengguna) 0.dp else 1.dp,
+                                color = MainSoftLine,
+                                shape = RoundedCornerShape(16.dp)
                             )
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Text(
-                            text = pesan.teks,
+                            text = item.teks,
                             fontSize = 13.5.sp,
-                            lineHeight = 19.sp,
-                            color = if (pesan.dariPengguna) Color.White else MainCocoaInk
+                            color = if (item.dariPengguna) Color.White else MainCocoaInk
                         )
-                        if (pesan.dariPengguna) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = when (pesan.status) {
-                                    StatusChat.TERKIRIM -> "Terkirim"
-                                    StatusChat.DILIHAT -> "Dilihat"
-                                },
-                                fontSize = 10.sp,
-                                color = Color.White.copy(alpha = 0.75f),
-                                modifier = Modifier.align(Alignment.End)
-                            )
-                        }
                     }
                 }
             }
         }
 
-        // Kolom ketik pesan
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MainCardBg)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             KolomCari(
-                value = inputPesan,
-                onValueChange = { inputPesan = it },
-                placeholder = "Tulis pesan...",
+                value = input,
+                onValueChange = { input = it },
+                placeholder = "Tulis pesan ke Call Center...",
                 ikon = null,
-                tampilkanHapus = false,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                tampilkanHapus = false
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
-                    .size(50.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MainAccentMain.copy(alpha = if (bisaKirim) 1f else 0.35f))
-                    .clickable(enabled = bisaKirim) {
-                        val bersih = inputPesan.trim()
-                        if (bersih.isNotEmpty()) {
-                            daftarPesan.add(
-                                PesanItem(
-                                    teks = bersih,
-                                    dariPengguna = true,
-                                    status = StatusChat.TERKIRIM
-                                )
-                            )
-                            inputPesan = ""
+                    .size(46.dp)
+                    .clip(CircleShape)
+                    .background(MainAccentMain)
+                    .clickable {
+                        if (input.isNotBlank()) {
+                            daftarPesan.add(PesanItem(teks = input.trim(), dariPengguna = true))
+                            input = ""
                         }
                     },
                 contentAlignment = Alignment.Center
             ) {
-                IkonGaris(Ikon.Kirim, Color.White, ukuran = 22.dp)
+                IkonGaris(Ikon.Kirim, Color.White, ukuran = 18.dp)
             }
         }
     }
@@ -1029,8 +1053,10 @@ private fun ProfilScreen(
     nama: String,
     email: String,
     jumlahBarangToko: Int,
+    jumlahMenungguAdmin: Int = 0,
     onJualBarangClick: () -> Unit,
     onTokoSayaClick: () -> Unit,
+    onAdminClick: () -> Unit = {},
     onLogout: () -> Unit
 ) {
     Column(
@@ -1039,200 +1065,123 @@ private fun ProfilScreen(
             .background(MainCream)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 12.dp)
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Kartu profil
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(28.dp))
-                .background(GradasiMahogany)
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 50.dp, y = (-50).dp)
-                    .size(170.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.06f))
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .offset(x = (-36).dp, y = 36.dp)
-                    .size(110.dp)
-                    .clip(CircleShape)
-                    .background(MainGold.copy(alpha = 0.14f))
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(92.dp)
-                        .clip(CircleShape)
-                        .background(MainCream)
-                        .border(3.dp, MainGold, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = nama.firstOrNull()?.uppercase() ?: "?",
-                        fontSize = 38.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Serif,
-                        color = MainAccentMain
-                    )
-                }
-                Spacer(modifier = Modifier.height(14.dp))
-                Text(
-                    text = nama,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = FontFamily.Serif,
-                    color = Color.White
-                )
-                Text(
-                    text = email,
-                    fontSize = 13.sp,
-                    color = Color.White.copy(alpha = 0.7f)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.White.copy(alpha = 0.12f))
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IkonGaris(Ikon.Toko, Color.White, ukuran = 15.dp)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "$jumlahBarangToko barang di toko",
-                        fontSize = 12.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
         Text(
-            text = "MENU",
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 2.sp,
-            color = MainCocoaSubtle,
-            modifier = Modifier.padding(start = 6.dp, bottom = 10.dp)
+            text = "Profil Saya",
+            fontSize = 26.sp,
+            fontWeight = FontWeight.ExtraBold,
+            fontFamily = FontFamily.Serif,
+            color = MainCocoaInk
         )
 
         Card(
             shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = MainCardBg),
             border = BorderStroke(1.dp, MainSoftLine),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column {
-                MenuItem(
-                    ikon = Ikon.Tas,
-                    label = "Jual Barang",
-                    deskripsi = "Pasang barang baru",
-                    onClick = onJualBarangClick
-                )
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 18.dp),
-                    color = MainSoftLine
-                )
-                MenuItem(
-                    ikon = Ikon.Toko,
-                    label = "Toko Saya",
-                    deskripsi = "Kelola barang jualanmu",
-                    onClick = onTokoSayaClick
-                )
+            Row(
+                modifier = Modifier.padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(MainSand),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = nama.firstOrNull()?.uppercase() ?: "P",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Serif,
+                        color = MainAccentMain
+                    )
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+                Column {
+                    Text(nama, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MainCocoaInk)
+                    Text(email, fontSize = 13.sp, color = MainCocoaSubtle)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Akun Aktif • $jumlahBarangToko barang di Toko Saya",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MainAccentText
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        MenuProfilItem(
+            ikon = Ikon.Tas,
+            judul = "Jual Barang",
+            subjudul = "Pasang barang preloved untuk ditinjau & dijual",
+            onClick = onJualBarangClick
+        )
 
-        // Tombol keluar
-        val bentukKeluar = RoundedCornerShape(18.dp)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(bentukKeluar)
-                .border(1.dp, MainError.copy(alpha = 0.35f), bentukKeluar)
-                .clickable(onClick = onLogout)
-                .padding(vertical = 15.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IkonGaris(Ikon.Keluar, MainError, ukuran = 18.dp)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Keluar",
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MainError
-            )
-        }
+        MenuProfilItem(
+            ikon = Ikon.Toko,
+            judul = "Toko Saya",
+            subjudul = "Kelola barang, lihat status persetujuan & terjual",
+            onClick = onTokoSayaClick
+        )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        MenuProfilItem(
+            ikon = Ikon.Profil,
+            judul = "Dashboard Admin ($jumlahMenungguAdmin menunggu)",
+            subjudul = "Periksa foto & detail barang, lalu setujui atau tolak",
+            onClick = onAdminClick
+        )
+
+        HorizontalDivider(color = MainSoftLine)
+
+        MenuProfilItem(
+            ikon = Ikon.Keluar,
+            judul = "Keluar",
+            subjudul = "Keluar dari akun saat ini",
+            warnaTeks = MainError,
+            onClick = onLogout
+        )
     }
 }
 
 @Composable
-private fun MenuItem(
+private fun MenuProfilItem(
     ikon: Ikon,
-    label: String,
-    deskripsi: String? = null,
+    judul: String,
+    subjudul: String,
+    warnaTeks: Color = MainCocoaInk,
     onClick: () -> Unit
 ) {
-    Row(
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MainCardBg),
+        border = BorderStroke(1.dp, MainSoftLine),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MainSand),
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            IkonGaris(ikon, MainAccentMain, ukuran = 20.dp)
-        }
-        Spacer(modifier = Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MainCocoaInk
-            )
-            if (deskripsi != null) {
-                Text(
-                    text = deskripsi,
-                    fontSize = 12.sp,
-                    color = MainCocoaSubtle
-                )
+            IkonGaris(ikon = ikon, warna = warnaTeks, ukuran = 20.dp)
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(judul, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = warnaTeks)
+                Text(subjudul, fontSize = 12.sp, color = MainCocoaSubtle)
             }
+            IkonGaris(ikon = Ikon.Kanan, warna = MainCocoaSubtle, ukuran = 18.dp)
         }
-        IkonGaris(Ikon.Kanan, MainCocoaSubtle, ukuran = 18.dp)
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-fun MainScreenPreview() {
-    PrelovaAppTheme {
-        MainScreen()
-    }
+private fun MainScreenPreview() {
+    MainScreen()
 }
