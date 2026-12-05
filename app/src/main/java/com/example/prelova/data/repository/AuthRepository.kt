@@ -1,63 +1,85 @@
+
 package com.example.prelova.data.repository
 
-import com.example.prelova.UserStore
 import com.example.prelova.data.model.AuthResponse
 import com.example.prelova.data.model.LoginRequest
 import com.example.prelova.data.model.RegisterRequest
-import com.example.prelova.data.model.User
+import com.example.prelova.data.model.VerifyOtpRequest
+import com.example.prelova.data.model.ResendOtpRequest
 import com.example.prelova.data.remote.ApiService
 import com.example.prelova.data.remote.RetrofitClient
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import retrofit2.Response
 import java.io.IOException
 
 class AuthRepository(
-    private val store: UserStore,
-    private val api: ApiService = RetrofitClient.apiService,
-    private val useSimulasi: Boolean = true   // ganti false saat API sudah siap
+    private val api: ApiService = RetrofitClient.apiService
 ) {
-    suspend fun login(email: String, password: String): Result<AuthResponse> {
-        if (useSimulasi) {
-            delay(800)
-            val (akun, error) = store.masuk(email, password)
-            return if (akun != null) {
-                Result.success(
-                    AuthResponse(true, "Login berhasil", "token-dummy", User(0, akun.nama, akun.email))
-                )
-            } else {
-                Result.failure(Exception(error ?: "Email atau password salah"))
-            }
-        }
-        return try {
-            val res = api.login(LoginRequest(email, password))
-            val body = res.body()
-            if (res.isSuccessful && body?.success == true) Result.success(body)
-            else Result.failure(Exception(body?.message ?: "Login gagal"))
-        } catch (e: IOException) {
-            Result.failure(Exception("Tidak dapat terhubung ke server"))
-        } catch (e: Exception) {
-            Result.failure(e)
+
+    suspend fun login(
+        email: String,
+        password: String
+    ): Result<AuthResponse> {
+        return request {
+            api.login(LoginRequest(email, password))
         }
     }
 
-    suspend fun register(nama: String, email: String, password: String): Result<AuthResponse> {
-        if (useSimulasi) {
-            delay(800)
-            val (akun, error) = store.daftar(nama, email, password)
-            return if (akun != null) {
-                Result.success(AuthResponse(true, "Registrasi berhasil"))
-            } else {
-                Result.failure(Exception(error ?: "Registrasi gagal"))
-            }
+    suspend fun register(
+        nama: String,
+        email: String,
+        password: String
+    ): Result<AuthResponse> {
+        return request {
+            api.register(RegisterRequest(nama, email, password))
         }
-        return try {
-            val res = api.register(RegisterRequest(nama, email, password))
-            val body = res.body()
-            if (res.isSuccessful && body?.success == true) Result.success(body)
-            else Result.failure(Exception(body?.message ?: "Registrasi gagal"))
+    }
+
+    suspend fun verifyOtp(
+        email: String,
+        otp: String
+    ): Result<AuthResponse> {
+        return request {
+            api.verifyOtp(VerifyOtpRequest(email, otp))
+        }
+    }
+
+    suspend fun resendOtp(
+        email: String
+    ): Result<AuthResponse> {
+        return request {
+            api.resendOtp(ResendOtpRequest(email))
+        }
+    }
+
+    private suspend fun request(
+        call: suspend () -> Response<AuthResponse>
+    ): Result<AuthResponse> = withContext(Dispatchers.IO) {
+        try {
+            val response = call()
+            val body = response.body()
+
+            if (response.isSuccessful && body?.success == true) {
+                Result.success(body)
+            } else {
+                val errorJson = response.errorBody()?.string()
+                val errorMessage = try {
+                    JSONObject(errorJson ?: "").optString(
+                        "message",
+                        body?.message ?: "Permintaan gagal (${response.code()})"
+                    )
+                } catch (_: Exception) {
+                    body?.message ?: "Permintaan gagal (${response.code()})"
+                }
+
+                Result.failure(Exception(errorMessage))
+            }
         } catch (e: IOException) {
-            Result.failure(Exception("Tidak dapat terhubung ke server"))
+            Result.failure(Exception("Tidak dapat terhubung ke server. Periksa koneksi internet."))
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(Exception(e.message ?: "Terjadi kesalahan. Silakan coba lagi."))
         }
     }
 }

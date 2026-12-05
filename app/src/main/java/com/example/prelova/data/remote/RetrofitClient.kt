@@ -1,3 +1,4 @@
+
 package com.example.prelova.data.remote
 
 import okhttp3.OkHttpClient
@@ -6,13 +7,20 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
-    // 10.0.2.2 = localhost komputer kamu, dilihat dari emulator
-    private const val BASE_URL = "http://10.0.2.2/prelova-api/"
+
+    // Untuk pengujian melalui HP fisik yang satu jaringan Wi-Fi.
+    private const val BASE_URL =
+        "http://192.168.1.4/preelova_api/"
+
+    // Jika menggunakan emulator, ganti dengan:
+    // "http://10.0.2.2/preelova_api/"
+
+    private val logging = HttpLoggingInterceptor().apply {
+        level = HttpLoggingInterceptor.Level.BASIC
+    }
 
     private val client = OkHttpClient.Builder()
-        .addInterceptor(HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
-        })
+        .addInterceptor(logging)
         .build()
 
     val apiService: ApiService by lazy {
