@@ -181,20 +181,6 @@ internal fun ProdukDetailScreen(
                     }
                 }
 
-                Spacer(Modifier.height(14.dp))
-
-                // Informasi kesepakatan langsung / COD di Preelova
-                Text(
-                    text = "Transaksi di Preelova dilakukan langsung (COD / ketemuan) tanpa pembayaran online.",
-                    fontSize = 12.sp,
-                    color = MainCocoaSubtle,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MainSand.copy(alpha = 0.65f))
-                        .padding(12.dp)
-                )
-
                 Spacer(Modifier.height(16.dp))
             }
         }

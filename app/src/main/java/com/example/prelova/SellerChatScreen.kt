@@ -1,5 +1,6 @@
 package com.example.prelova
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -25,8 +27,19 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+// Palet warna selaras dengan halaman Beranda
+private val ChatBgCream = Color(0xFFF7F2EA)
+private val ChatSurfaceWhite = Color(0xFFFFFFFF)
+private val ChatEspresso = Color(0xFF3A2118)
+private val ChatTextSecondary = Color(0xFF756259)
+private val ChatBorder = Color(0xFFE3D8CC)
+private val ChatSoftAccent = Color(0xFFE4D0C3)
+
+// Warna tanda "Dilihat" (biru muda, terbaca di atas gelembung cokelat tua)
+private val ChatSeenBlue = Color(0xFF9BE7FF)
+
 /**
- * A. HALAMAN PESAN (Daftar Percakapan Pengguna)
+- A. HALAMAN PESAN (Daftar Percakapan Pengguna)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,9 +49,22 @@ fun HalamanPesanScreen(
     val daftarPercakapan = ChatStore.daftarPercakapan
 
     Scaffold(
+        containerColor = ChatBgCream,
         topBar = {
             TopAppBar(
-                title = { Text("Pesan & Negosiasi", fontWeight = FontWeight.Bold) }
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = ChatBgCream,
+                    titleContentColor = ChatEspresso
+                ),
+                title = {
+                    Text(
+                        text = "Pesan & Negosiasi",
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 24.sp,
+                        color = ChatEspresso
+                    )
+                }
             )
         }
     ) { paddingValues ->
@@ -46,21 +72,29 @@ fun HalamanPesanScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .background(ChatBgCream)
                     .padding(paddingValues),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Belum ada percakapan. Mulai chat dari detail produk!", color = Color.Gray)
+                Text(
+                    text = "Belum ada percakapan. Mulai chat dari detail produk!",
+                    color = ChatTextSecondary,
+                    fontSize = 14.sp
+                )
             }
         } else {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
+                    .background(ChatBgCream)
+                    .padding(paddingValues),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp)
             ) {
                 items(daftarPercakapan, key = { it.id }) { chat ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .background(ChatSurfaceWhite)
                             .clickable { onPilihPercakapan(chat.id) }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -70,13 +104,13 @@ fun HalamanPesanScreen(
                             modifier = Modifier
                                 .size(50.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
+                                .background(ChatSoftAccent),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Person,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                tint = ChatEspresso
                             )
                         }
 
@@ -86,36 +120,44 @@ fun HalamanPesanScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = chat.namaLawanBicara,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
+                                    fontSize = 16.sp,
+                                    color = ChatEspresso,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
                                 )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = chat.waktuTerakhir,
                                     fontSize = 12.sp,
-                                    color = Color.Gray
+                                    color = ChatTextSecondary
                                 )
                             }
                             Text(
                                 text = "Produk: ${chat.namaProduk}",
                                 fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Medium
+                                color = ChatTextSecondary,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = chat.pesanTerakhir,
                                 fontSize = 14.sp,
-                                color = Color.DarkGray,
+                                color = ChatEspresso.copy(alpha = 0.88f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
-                    HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray)
+                    HorizontalDivider(thickness = 1.dp, color = ChatBorder.copy(alpha = 0.65f))
                 }
             }
         }
@@ -123,7 +165,7 @@ fun HalamanPesanScreen(
 }
 
 /**
- * B. HALAMAN CHAT (Ruang Percakapan Pembeli & Penjual)
+- B. HALAMAN CHAT (Ruang Percakapan Pembeli & Penjual)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,8 +180,16 @@ fun SellerChatScreen(
     val coroutineScope = rememberCoroutineScope()
 
     if (percakapan == null) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Percakapan tidak ditemukan")
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ChatBgCream),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Percakapan tidak ditemukan",
+                color = ChatTextSecondary
+            )
         }
         return
     }
@@ -152,56 +202,74 @@ fun SellerChatScreen(
     }
 
     Scaffold(
+        // imePadding: isi layar ikut naik saat keyboard muncul
+        modifier = Modifier.imePadding(),
+        containerColor = ChatBgCream,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = ChatBgCream,
+                    navigationIconContentColor = ChatEspresso,
+                    titleContentColor = ChatEspresso
+                ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Kembali",
+                            tint = ChatEspresso
+                        )
                     }
                 },
                 title = {
                     Column {
-                        // Identitas lawan bicara
-                        Text(percakapan.namaLawanBicara, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = percakapan.namaLawanBicara,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ChatEspresso,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                         Text(
                             text = "${percakapan.namaProduk} • ${percakapan.hargaProduk}",
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.primary
+                            color = ChatTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
                 actions = {
-                    // Tombol untuk menyepakati COD / Ketemuan
                     FilledTonalButton(
                         onClick = { showCodDialog = true },
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = ChatSoftAccent,
+                            contentColor = ChatEspresso
+                        ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
                         IkonGaris(
                             ikon = Ikon.Lokasi,
-                            warna = MaterialTheme.colorScheme.onSecondaryContainer,
+                            warna = ChatEspresso,
                             ukuran = 16.dp
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text("Sepakati COD", fontSize = 12.sp)
+                        Text(
+                            text = "Sepakati COD",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ChatEspresso
+                        )
                     }
                 }
             )
         },
         bottomBar = {
-            Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
-                // Info Catatan Preelova
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = "Info: Preelova tidak menggunakan pembayaran online. Sepakati COD/ketemuan langsung.",
-                        fontSize = 11.sp,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                }
+            Column(modifier = Modifier.background(ChatSurfaceWhite)) {
+                HorizontalDivider(thickness = 1.dp, color = ChatBorder.copy(alpha = 0.6f))
 
                 // Input Kirim Pesan
                 Row(
@@ -213,10 +281,25 @@ fun SellerChatScreen(
                     OutlinedTextField(
                         value = inputPesan,
                         onValueChange = { inputPesan = it },
-                        placeholder = { Text("Tulis pesan ke penjual...") },
+                        placeholder = {
+                            Text(
+                                text = "Tulis pesan ke penjual...",
+                                color = ChatTextSecondary.copy(alpha = 0.75f),
+                                fontSize = 14.sp
+                            )
+                        },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(24.dp),
-                        maxLines = 3
+                        maxLines = 3,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = ChatEspresso,
+                            unfocusedBorderColor = ChatBorder,
+                            focusedTextColor = ChatEspresso,
+                            unfocusedTextColor = ChatEspresso,
+                            cursorColor = ChatEspresso,
+                            focusedContainerColor = ChatBgCream.copy(alpha = 0.45f),
+                            unfocusedContainerColor = ChatBgCream.copy(alpha = 0.45f)
+                        )
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     IconButton(
@@ -226,9 +309,10 @@ fun SellerChatScreen(
                                 ChatStore.kirimPesan(percakapan.id, teksTerkirim, isPembeli = true)
                                 inputPesan = ""
 
-                                // Simulasi balasan penjual otomatis agar alur interaksi bisa langsung diuji
                                 coroutineScope.launch {
                                     delay(1200)
+                                    // Penjual "membaca" pesan sebelum membalas
+                                    ChatStore.tandaiDilihat(percakapan.id)
                                     val balasan = when {
                                         teksTerkirim.contains("COD", ignoreCase = true) ->
                                             "Boleh kak! Kita bisa ketemuan sore ini jam 16.00 di area kampus/alun-alun ya."
@@ -244,12 +328,12 @@ fun SellerChatScreen(
                         modifier = Modifier
                             .size(48.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
+                            .background(ChatEspresso)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
                             contentDescription = "Kirim",
-                            tint = Color.White
+                            tint = ChatSurfaceWhite
                         )
                     }
                 }
@@ -261,6 +345,7 @@ fun SellerChatScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .background(ChatBgCream)
                 .padding(paddingValues)
                 .padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -273,7 +358,8 @@ fun SellerChatScreen(
                     horizontalAlignment = if (isPembeli) Alignment.End else Alignment.Start
                 ) {
                     Surface(
-                        color = if (isPembeli) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (isPembeli) ChatEspresso else ChatSurfaceWhite,
+                        border = if (isPembeli) null else BorderStroke(1.dp, ChatBorder),
                         shape = RoundedCornerShape(
                             topStart = 16.dp,
                             topEnd = 16.dp,
@@ -285,16 +371,30 @@ fun SellerChatScreen(
                         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                             Text(
                                 text = pesan.teks,
-                                color = if (isPembeli) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (isPembeli) ChatSurfaceWhite else ChatEspresso,
                                 fontSize = 14.sp
                             )
                             Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = pesan.waktu,
-                                color = if (isPembeli) Color.White.copy(alpha = 0.75f) else Color.Gray,
-                                fontSize = 10.sp,
-                                modifier = Modifier.align(Alignment.End)
-                            )
+                            Row(
+                                modifier = Modifier.align(Alignment.End),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = pesan.waktu,
+                                    color = if (isPembeli) ChatSurfaceWhite.copy(alpha = 0.75f) else ChatTextSecondary,
+                                    fontSize = 10.sp
+                                )
+                                // Tanda status hanya untuk pesan yang kita kirim
+                                if (isPembeli) {
+                                    val dilihat = pesan.status == StatusPesan.DILIHAT
+                                    Text(
+                                        text = if (dilihat) "✓✓ Dilihat" else "✓ Terkirim",
+                                        color = if (dilihat) ChatSeenBlue else ChatSurfaceWhite.copy(alpha = 0.75f),
+                                        fontSize = 10.sp
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -307,32 +407,57 @@ fun SellerChatScreen(
         var lokasiCod by remember { mutableStateOf("") }
         var waktuCod by remember { mutableStateOf("") }
 
+        val dialogFieldColors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = ChatEspresso,
+            unfocusedBorderColor = ChatBorder,
+            focusedLabelColor = ChatEspresso,
+            unfocusedLabelColor = ChatTextSecondary,
+            focusedTextColor = ChatEspresso,
+            unfocusedTextColor = ChatEspresso,
+            cursorColor = ChatEspresso
+        )
+
         AlertDialog(
+            containerColor = ChatSurfaceWhite,
+            titleContentColor = ChatEspresso,
+            textContentColor = ChatEspresso,
             onDismissRequest = { showCodDialog = false },
-            title = { Text("Ajukan Kesepakatan COD") },
+            title = {
+                Text(
+                    text = "Ajukan Kesepakatan COD",
+                    fontWeight = FontWeight.Bold,
+                    color = ChatEspresso
+                )
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Pembayaran dilakukan tunai/langsung saat bertemu.",
+                        text = "Pembayaran dilakukan tunai/langsung saat bertemu.",
                         fontSize = 13.sp,
-                        color = Color.Gray
+                        color = ChatTextSecondary
                     )
                     OutlinedTextField(
                         value = lokasiCod,
                         onValueChange = { lokasiCod = it },
                         label = { Text("Lokasi Ketemuan") },
-                        placeholder = { Text("Contoh: Depan Gerbang Utama") }
+                        placeholder = { Text("Contoh: Depan Gerbang Utama") },
+                        colors = dialogFieldColors
                     )
                     OutlinedTextField(
                         value = waktuCod,
                         onValueChange = { waktuCod = it },
                         label = { Text("Hari & Jam") },
-                        placeholder = { Text("Contoh: Besok jam 15.30") }
+                        placeholder = { Text("Contoh: Besok jam 15.30") },
+                        colors = dialogFieldColors
                     )
                 }
             },
             confirmButton = {
                 Button(
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ChatEspresso,
+                        contentColor = ChatSurfaceWhite
+                    ),
                     onClick = {
                         if (lokasiCod.isNotBlank() && waktuCod.isNotBlank()) {
                             val pesanKesepakatan =
@@ -342,6 +467,8 @@ fun SellerChatScreen(
 
                             coroutineScope.launch {
                                 delay(1000)
+                                // Penjual "membaca" pesan sebelum membalas
+                                ChatStore.tandaiDilihat(percakapan.id)
                                 ChatStore.kirimPesan(
                                     percakapan.id,
                                     "✅ Sepakat kak! Ditunggu di $lokasiCod pada $waktuCod ya.",
@@ -355,7 +482,10 @@ fun SellerChatScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showCodDialog = false }) {
+                TextButton(
+                    colors = ButtonDefaults.textButtonColors(contentColor = ChatEspresso),
+                    onClick = { showCodDialog = false }
+                ) {
                     Text("Batal")
                 }
             }

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -51,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,10 +72,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 // ---------- Palet Mahogany + Warm Cream ----------
 internal val MainCream = Color(0xFFF9F3EA)
@@ -98,7 +99,6 @@ internal val GradasiMahogany: Brush
 
 // ---------- Data contoh ----------
 
-// internal supaya bisa dipakai ProdukDetailScreen.kt, TokoSayaStatus.kt, dan AdminDashboardScreen.kt
 internal data class Produk(
     val id: String,
     val judul: String,
@@ -135,12 +135,12 @@ private val daftarTab = listOf(
     TabItem("Profil", Ikon.Profil)
 )
 
-private enum class StatusChat {
+internal enum class StatusChat {
     TERKIRIM,
     DILIHAT
 }
 
-private data class PesanItem(
+internal data class PesanItem(
     val teks: String,
     val dariPengguna: Boolean,
     val status: StatusChat = StatusChat.TERKIRIM
@@ -155,7 +155,6 @@ fun MainScreen(
     emailPengguna: String = "email@contoh.com",
     onLogout: () -> Unit = {}
 ) {
-    // true kalau keyboard sedang terbuka -> nav bar disembunyikan
     val keyboardTerbuka = WindowInsets.isImeVisible
 
     var tabAktif by rememberSaveable { mutableStateOf(0) }
@@ -165,17 +164,14 @@ fun MainScreen(
     var bukaAdminDashboard by rememberSaveable { mutableStateOf(false) }
     var produkDetailId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // Semua produk (semua status). Beranda hanya menampilkan yang DISETUJUI.
     val daftarProduk = remember {
         mutableStateListOf<Produk>().apply { addAll(produkAwal) }
     }
 
-    // Produk milik pengguna yang sedang login (untuk Toko Saya)
     val emailSaya = emailPengguna.trim().lowercase()
     val produkSaya = daftarProduk.filter { it.emailPenjual == emailSaya }
     val jumlahMenungguAdmin = daftarProduk.count { it.status == StatusProduk.MENUNGGU }
 
-    // Detail hanya boleh dibuka kalau sudah disetujui, atau kalau milik sendiri
     val produkDetail = daftarProduk.firstOrNull {
         it.id == produkDetailId &&
                 (it.status == StatusProduk.DISETUJUI || it.emailPenjual == emailSaya)
@@ -186,7 +182,6 @@ fun MainScreen(
         if (i >= 0) daftarProduk[i] = daftarProduk[i].copy(status = status, catatan = catatan)
     }
 
-    // Percakapan Call Center (pembeli <-> admin)
     val pesanCallCenter = remember {
         mutableStateListOf(
             PesanItem(
@@ -197,7 +192,6 @@ fun MainScreen(
         )
     }
 
-    // Percakapan Chat (pembeli <-> penjual) disimpan di ChatStore
     var percakapanTerpilihId by rememberSaveable { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = tabAktif == 3 && (bukaJualBarang || bukaTokoSaya || bukaAdminDashboard)) {
@@ -212,7 +206,6 @@ fun MainScreen(
         percakapanTerpilihId = null
     }
 
-    // Ditaruh paling akhir supaya diprioritaskan saat tombol back ditekan
     BackHandler(enabled = produkDetail != null) {
         produkDetailId = null
     }
@@ -672,7 +665,6 @@ private fun BerandaScreen(
     var cari by rememberSaveable { mutableStateOf("") }
     var kategoriAktif by rememberSaveable { mutableStateOf("Semua") }
 
-    // Hanya produk yang sudah disetujui admin yang tampil di katalog
     val hasil = daftarProduk.filter {
         it.status == StatusProduk.DISETUJUI &&
                 (kategoriAktif == "Semua" || it.kategori == kategoriAktif) &&
@@ -792,7 +784,10 @@ private fun BerandaScreen(
         }
 
         items(hasil, key = { it.id }) { produk ->
-            ProdukCard(produk, onClick = { onProdukClick(produk.id) })
+            KartuProduk(
+                produk = produk,
+                onClick = { onProdukClick(produk.id) }
+            )
         }
     }
 }
@@ -802,79 +797,56 @@ private fun BannerBeranda() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(GradasiMahogany)
+            .padding(20.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 44.dp, y = (-54).dp)
-                .size(160.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.06f))
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = (-28).dp, y = 34.dp)
-                .size(96.dp)
-                .clip(CircleShape)
-                .background(MainGold.copy(alpha = 0.16f))
-        )
-
-        Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 22.dp)) {
+        Column {
             Text(
                 text = "PRELOVED PILIHAN",
                 fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 2.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp,
                 color = MainGold
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Temukan cerita baru\ndari barang lama",
-                fontSize = 22.sp,
-                lineHeight = 28.sp,
+                text = "Temukan cerita baru dari barang lama",
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Serif,
+                lineHeight = 26.sp,
                 color = Color.White
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Diskusi langsung & COD aman tanpa ribet",
-                fontSize = 12.5.sp,
-                color = MainCream.copy(alpha = 0.85f)
+                fontSize = 12.sp,
+                color = Color.White.copy(alpha = 0.8f)
             )
         }
     }
 }
 
 @Composable
-private fun KategoriChip(
-    label: String,
-    aktif: Boolean,
-    onClick: () -> Unit
-) {
+private fun KategoriChip(label: String, aktif: Boolean, onClick: () -> Unit) {
     val bg by animateColorAsState(
         targetValue = if (aktif) MainAccentMain else MainCardBg,
-        label = "kategoriBg"
+        label = "bgChip"
     )
     val fg by animateColorAsState(
         targetValue = if (aktif) Color.White else MainCocoaInk,
-        label = "kategoriFg"
+        label = "fgChip"
     )
+    val bentuk = RoundedCornerShape(50)
 
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
+            .clip(bentuk)
             .background(bg)
-            .border(
-                width = 1.dp,
-                color = if (aktif) MainAccentMain else MainSoftLine,
-                shape = RoundedCornerShape(50)
-            )
+            .border(1.dp, if (aktif) MainAccentMain else MainSoftLine, bentuk)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 9.dp)
     ) {
         Text(
             text = label,
@@ -886,41 +858,39 @@ private fun KategoriChip(
 }
 
 @Composable
-private fun ProdukCard(
-    produk: Produk,
-    onClick: () -> Unit
-) {
+private fun KartuProduk(produk: Produk, onClick: () -> Unit) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MainCardBg),
-        border = BorderStroke(1.dp, MainSoftLine)
+        border = BorderStroke(1.dp, MainSoftLine),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
         Column {
             FotoBarangPreview(
                 fotoUri = produk.fotoUri,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(140.dp)
+                    .height(145.dp)
                     .background(MainSand)
             )
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     text = produk.judul,
-                    fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
                     color = MainCocoaInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = produk.harga,
-                    fontSize = 14.sp,
                     fontWeight = FontWeight.ExtraBold,
                     fontFamily = FontFamily.Serif,
+                    fontSize = 15.sp,
                     color = MainAccentText
                 )
                 Spacer(modifier = Modifier.height(6.dp))
@@ -940,14 +910,16 @@ private fun ProdukCard(
     }
 }
 
-// ---------- Tab Call Center ----------
+// ---------- Tab 2: Call Center (ChatScreen) ----------
 
 @Composable
-private fun ChatScreen(
+internal fun ChatScreen(
     dariCallCenter: Boolean,
     daftarPesan: MutableList<PesanItem>
 ) {
-    var input by rememberSaveable { mutableStateOf("") }
+    var inputTeks by rememberSaveable { mutableStateOf("") }
+    val coroutineScope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
 
     Column(
         modifier = Modifier
@@ -956,56 +928,75 @@ private fun ChatScreen(
             .statusBarsPadding()
             .imePadding()
     ) {
-        Surface(
-            color = MainCardBg,
-            shadowElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MainCardBg)
+                .padding(horizontal = 20.dp, vertical = 14.dp)
         ) {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                Text(
-                    text = if (dariCallCenter) "Call Center Preelova" else "Bantuan",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontFamily = FontFamily.Serif,
-                    color = MainCocoaInk
-                )
-                Text(
-                    text = "Tim bantuan siap membantu kendala akun & transaksi COD",
-                    fontSize = 12.sp,
-                    color = MainCocoaSubtle
-                )
-            }
+            Text(
+                text = if (dariCallCenter) "Call Center Preelova" else "Bantuan",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold,
+                fontFamily = FontFamily.Serif,
+                color = MainCocoaInk
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = "Tim bantuan siap membantu kendala akun & transaksi COD",
+                fontSize = 12.sp,
+                color = MainCocoaSubtle
+            )
         }
+
+        HorizontalDivider(color = MainSoftLine)
 
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            daftarPesan.forEach { item ->
+            daftarPesan.forEach { pesan ->
+                val dariSaya = pesan.dariPengguna
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = if (item.dariPengguna) Alignment.End else Alignment.Start
+                    horizontalAlignment = if (dariSaya) Alignment.End else Alignment.Start
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .widthIn(max = 280.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (item.dariPengguna) MainAccentMain else MainCardBg)
-                            .border(
-                                width = if (item.dariPengguna) 0.dp else 1.dp,
-                                color = MainSoftLine,
-                                shape = RoundedCornerShape(16.dp)
-                            )
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    Surface(
+                        color = if (dariSaya) MainAccentMain else MainCardBg,
+                        shape = RoundedCornerShape(
+                            topStart = 16.dp,
+                            topEnd = 16.dp,
+                            bottomStart = if (dariSaya) 16.dp else 4.dp,
+                            bottomEnd = if (dariSaya) 4.dp else 16.dp
+                        ),
+                        border = if (dariSaya) null else BorderStroke(1.dp, MainSoftLine),
+                        modifier = Modifier.widthIn(max = 280.dp)
                     ) {
-                        Text(
-                            text = item.teks,
-                            fontSize = 13.5.sp,
-                            color = if (item.dariPengguna) Color.White else MainCocoaInk
-                        )
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = pesan.teks,
+                                fontSize = 14.sp,
+                                color = if (dariSaya) Color.White else MainCocoaInk
+                            )
+
+                            if (dariSaya) {
+                                Spacer(modifier = Modifier.height(3.dp))
+                                val sudahDilihat = pesan.status == StatusChat.DILIHAT
+                                Text(
+                                    text = if (sudahDilihat) "✓✓ Dilihat" else "✓ Terkirim",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (sudahDilihat) Color(0xFF9BE7FF) else Color.White.copy(alpha = 0.78f),
+                                    modifier = Modifier.align(Alignment.End)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1015,32 +1006,63 @@ private fun ChatScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(MainCardBg)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             KolomCari(
-                value = input,
-                onValueChange = { input = it },
+                value = inputTeks,
+                onValueChange = { inputTeks = it },
                 placeholder = "Tulis pesan ke Call Center...",
                 ikon = null,
                 modifier = Modifier.weight(1f),
                 tampilkanHapus = false
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Box(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
                     .background(MainAccentMain)
                     .clickable {
-                        if (input.isNotBlank()) {
-                            daftarPesan.add(PesanItem(teks = input.trim(), dariPengguna = true))
-                            input = ""
+                        val teksBersih = inputTeks.trim()
+                        if (teksBersih.isNotEmpty()) {
+                            daftarPesan.add(
+                                PesanItem(
+                                    teks = teksBersih,
+                                    dariPengguna = true,
+                                    status = StatusChat.TERKIRIM
+                                )
+                            )
+                            inputTeks = ""
+
+                            coroutineScope.launch {
+                                delay(1000)
+                                for (i in daftarPesan.indices) {
+                                    val item = daftarPesan[i]
+                                    if (item.dariPengguna && item.status == StatusChat.TERKIRIM) {
+                                        daftarPesan[i] = item.copy(status = StatusChat.DILIHAT)
+                                    }
+                                }
+
+                                delay(600)
+                                daftarPesan.add(
+                                    PesanItem(
+                                        teks = "Terima kasih sudah menghubungi Call Center Preelova. Silakan sampaikan kendala Anda.",
+                                        dariPengguna = false,
+                                        status = StatusChat.DILIHAT
+                                    )
+                                )
+                            }
                         }
                     },
                 contentAlignment = Alignment.Center
             ) {
-                IkonGaris(Ikon.Kirim, Color.White, ukuran = 18.dp)
+                IkonGaris(
+                    ikon = Ikon.Kirim,
+                    warna = Color.White,
+                    ukuran = 18.dp,
+                    tebal = 2f
+                )
             }
         }
     }
@@ -1053,135 +1075,127 @@ private fun ProfilScreen(
     nama: String,
     email: String,
     jumlahBarangToko: Int,
-    jumlahMenungguAdmin: Int = 0,
+    jumlahMenungguAdmin: Int,
     onJualBarangClick: () -> Unit,
     onTokoSayaClick: () -> Unit,
-    onAdminClick: () -> Unit = {},
+    onAdminClick: () -> Unit,
     onLogout: () -> Unit
 ) {
+    val inisial = nama.trim().firstOrNull()?.uppercase() ?: "P"
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MainCream)
             .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(modifier = Modifier.height(36.dp))
+
+        Box(
+            modifier = Modifier
+                .size(88.dp)
+                .clip(CircleShape)
+                .background(GradasiMahogany),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = inisial,
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Serif,
+                color = Color.White
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = "Profil Saya",
-            fontSize = 26.sp,
-            fontWeight = FontWeight.ExtraBold,
+            text = nama,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Serif,
             color = MainCocoaInk
         )
+        Text(text = email, fontSize = 13.sp, color = MainCocoaSubtle)
 
-        Card(
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = MainCardBg),
-            border = BorderStroke(1.dp, MainSoftLine),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(MainSand),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = nama.firstOrNull()?.uppercase() ?: "P",
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Serif,
-                        color = MainAccentMain
-                    )
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-                Column {
-                    Text(nama, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MainCocoaInk)
-                    Text(email, fontSize = 13.sp, color = MainCocoaSubtle)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Akun Aktif • $jumlahBarangToko barang di Toko Saya",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MainAccentText
-                    )
-                }
-            }
-        }
+        Spacer(modifier = Modifier.height(28.dp))
 
-        MenuProfilItem(
-            ikon = Ikon.Tas,
-            judul = "Jual Barang",
-            subjudul = "Pasang barang preloved untuk ditinjau & dijual",
-            onClick = onJualBarangClick
-        )
-
-        MenuProfilItem(
+        MenuProfilRow(
             ikon = Ikon.Toko,
             judul = "Toko Saya",
-            subjudul = "Kelola barang, lihat status persetujuan & terjual",
+            subjudul = if (jumlahBarangToko == 0) "Kelola barang jualanmu" else "$jumlahBarangToko barang di tokomu",
             onClick = onTokoSayaClick
         )
-
-        MenuProfilItem(
+        Spacer(modifier = Modifier.height(10.dp))
+        MenuProfilRow(
+            ikon = Ikon.Tas,
+            judul = "Jual Barang",
+            subjudul = "Pasang iklan barang preloved",
+            onClick = onJualBarangClick
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        MenuProfilRow(
             ikon = Ikon.Profil,
-            judul = "Dashboard Admin ($jumlahMenungguAdmin menunggu)",
-            subjudul = "Periksa foto & detail barang, lalu setujui atau tolak",
+            judul = "Moderasi Admin",
+            subjudul = if (jumlahMenungguAdmin == 0) "Cek & setujui barang masuk" else "$jumlahMenungguAdmin barang menunggu review",
             onClick = onAdminClick
         )
 
-        HorizontalDivider(color = MainSoftLine)
+        Spacer(modifier = Modifier.weight(1f))
 
-        MenuProfilItem(
-            ikon = Ikon.Keluar,
-            judul = "Keluar",
-            subjudul = "Keluar dari akun saat ini",
-            warnaTeks = MainError,
-            onClick = onLogout
-        )
-    }
-}
-
-@Composable
-private fun MenuProfilItem(
-    ikon: Ikon,
-    judul: String,
-    subjudul: String,
-    warnaTeks: Color = MainCocoaInk,
-    onClick: () -> Unit
-) {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MainCardBg),
-        border = BorderStroke(1.dp, MainSoftLine),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-    ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .padding(bottom = 24.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(onClick = onLogout)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IkonGaris(ikon = ikon, warna = warnaTeks, ukuran = 20.dp)
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(judul, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = warnaTeks)
-                Text(subjudul, fontSize = 12.sp, color = MainCocoaSubtle)
-            }
-            IkonGaris(ikon = Ikon.Kanan, warna = MainCocoaSubtle, ukuran = 18.dp)
+            IkonGaris(Ikon.Keluar, MainError, ukuran = 18.dp, tebal = 1.8f)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Keluar dari Akun",
+                color = MainError,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-private fun MainScreenPreview() {
-    MainScreen()
+private fun MenuProfilRow(ikon: Ikon, judul: String, subjudul: String, onClick: () -> Unit) {
+    val bentuk = RoundedCornerShape(18.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(bentuk)
+            .background(MainCardBg)
+            .border(1.dp, MainSoftLine, bentuk)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MainSand),
+            contentAlignment = Alignment.Center
+        ) {
+            IkonGaris(ikon, MainAccentMain, ukuran = 20.dp)
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = judul,
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = MainCocoaInk
+            )
+            Text(text = subjudul, fontSize = 12.sp, color = MainCocoaSubtle)
+        }
+        IkonGaris(Ikon.Kanan, MainCocoaSubtle, ukuran = 18.dp)
+    }
 }

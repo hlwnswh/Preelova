@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,10 +19,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -29,7 +30,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -44,9 +44,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -56,6 +58,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.NumberFormat
 import java.util.Locale
+
+// Palet warna selaras dengan halaman Beranda
+private val BerandaBgCream = Color(0xFFF7F2EA)
+private val BerandaSurfaceWhite = Color(0xFFFFFFFF)
+private val BerandaEspresso = Color(0xFF3A2118)
+private val BerandaTextSecondary = Color(0xFF756259)
+private val BerandaBorder = Color(0xFFE3D8CC)
+private val BerandaPhotoPlaceholder = Color(0xFFE4D0C3)
+private val BerandaErrorRed = Color(0xFFB3261E)
 
 data class BarangJualan(
     val judul: String,
@@ -105,13 +116,13 @@ fun FotoBarangPreview(
         )
     } else {
         Box(
-            modifier = modifier.background(MaterialTheme.colorScheme.primaryContainer),
+            modifier = modifier.background(BerandaPhotoPlaceholder),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "Belum ada foto dipilih",
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = BerandaTextSecondary
             )
         }
     }
@@ -140,57 +151,60 @@ fun JualBarangScreen(
     }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = MaterialTheme.colorScheme.primary,
-        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
-        cursorColor = MaterialTheme.colorScheme.primary,
-        focusedContainerColor = MaterialTheme.colorScheme.surface,
-        unfocusedContainerColor = MaterialTheme.colorScheme.surface
+        focusedBorderColor = BerandaEspresso,
+        unfocusedBorderColor = BerandaBorder,
+        focusedLabelColor = BerandaEspresso,
+        unfocusedLabelColor = BerandaTextSecondary,
+        focusedPlaceholderColor = BerandaTextSecondary.copy(alpha = 0.7f),
+        unfocusedPlaceholderColor = BerandaTextSecondary.copy(alpha = 0.7f),
+        focusedTextColor = BerandaEspresso,
+        unfocusedTextColor = BerandaEspresso,
+        cursorColor = BerandaEspresso,
+        focusedContainerColor = BerandaSurfaceWhite,
+        unfocusedContainerColor = BerandaSurfaceWhite
     )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(BerandaBgCream)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 20.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(onClick = onKembali) {
-                Text("‹ Kembali", fontWeight = FontWeight.Bold)
-            }
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "Jual Barang",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-
+        // Tombol "‹ Kembali" dihapus; judul langsung rata kiri seperti Beranda
         Text(
-            text = "Lengkapi detail barang bekas yang ingin kamu jual",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = "Jual Barang",
+            fontSize = 26.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Serif,
+            color = BerandaEspresso,
             modifier = Modifier.padding(horizontal = 4.dp)
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = "Lengkapi detail barang bekas yang ingin kamu jual",
+            fontSize = 14.sp,
+            color = BerandaTextSecondary,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         Card(
             shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+            colors = CardDefaults.cardColors(containerColor = BerandaSurfaceWhite),
+            border = BorderStroke(1.dp, BerandaBorder.copy(alpha = 0.7f)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = "Upload Foto Barang",
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    fontWeight = FontWeight.SemiBold,
+                    color = BerandaEspresso
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -201,7 +215,7 @@ fun JualBarangScreen(
                         .clip(RoundedCornerShape(16.dp))
                         .border(
                             width = 1.dp,
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                            color = BerandaBorder,
                             shape = RoundedCornerShape(16.dp)
                         )
                         .clickable { pilihFotoLauncher.launch("image/*") },
@@ -217,22 +231,27 @@ fun JualBarangScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedButton(
                         onClick = { pilihFotoLauncher.launch("image/*") },
                         shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, BerandaBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = BerandaSurfaceWhite,
+                            contentColor = BerandaEspresso
+                        ),
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
                             text = if (fotoUriString != null) "Ganti Foto" else "Pilih dari Galeri",
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                     if (fotoUriString != null) {
                         TextButton(onClick = { fotoUriString = null }) {
-                            Text("Hapus Foto", color = MaterialTheme.colorScheme.error)
+                            Text("Hapus Foto", color = BerandaErrorRed)
                         }
                     }
                 }
@@ -270,13 +289,13 @@ fun JualBarangScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
                     text = "Kategori",
                     fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
+                    fontWeight = FontWeight.SemiBold,
+                    color = BerandaEspresso
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -285,10 +304,14 @@ fun JualBarangScreen(
                         val aktif = kategori == kategoriTerpilih
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(50))
+                                .clip(CircleShape)
                                 .background(
-                                    if (aktif) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.background
+                                    if (aktif) BerandaEspresso else BerandaSurfaceWhite
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (aktif) BerandaEspresso else BerandaBorder,
+                                    shape = CircleShape
                                 )
                                 .clickable { kategoriTerpilih = kategori }
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -296,15 +319,14 @@ fun JualBarangScreen(
                             Text(
                                 text = kategori,
                                 fontSize = 13.sp,
-                                fontWeight = if (aktif) FontWeight.Bold else FontWeight.Medium,
-                                color = if (aktif) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                fontWeight = if (aktif) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (aktif) BerandaSurfaceWhite else BerandaEspresso
                             )
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 OutlinedTextField(
                     value = lokasi,
@@ -338,7 +360,7 @@ fun JualBarangScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = pesanError!!,
-                        color = MaterialTheme.colorScheme.error,
+                        color = BerandaErrorRed,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -376,11 +398,14 @@ fun JualBarangScreen(
                             }
                         }
                     },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = BerandaEspresso,
+                        contentColor = BerandaSurfaceWhite
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .height(50.dp)
                 ) {
                     Text("Upload Barang", fontWeight = FontWeight.Bold)
                 }
@@ -389,12 +414,17 @@ fun JualBarangScreen(
 
                 OutlinedButton(
                     onClick = onKembali,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, BerandaBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = BerandaSurfaceWhite,
+                        contentColor = BerandaEspresso
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
                 ) {
-                    Text("Batal", color = MaterialTheme.colorScheme.primary)
+                    Text("Batal", fontWeight = FontWeight.Medium)
                 }
             }
         }
