@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -74,7 +75,6 @@ data class TiketChatUser(
 
 @Composable
 fun AdminChatScreen(
-    onBukaModerasi: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
     val daftarTiket = remember {
@@ -185,7 +185,6 @@ fun AdminChatScreen(
                 }
                 tiketTerpilihId = tiket.userId
             },
-            onBukaModerasi = onBukaModerasi,
             onLogout = onLogout
         )
     }
@@ -197,7 +196,6 @@ fun AdminChatScreen(
 private fun DaftarTiketAdminScreen(
     daftarTiket: List<TiketChatUser>,
     onPilihTiket: (TiketChatUser) -> Unit,
-    onBukaModerasi: () -> Unit,
     onLogout: () -> Unit
 ) {
     var cariUser by rememberSaveable { mutableStateOf("") }
@@ -208,7 +206,7 @@ private fun DaftarTiketAdminScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MainCream
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -225,31 +223,21 @@ private fun DaftarTiketAdminScreen(
                         text = "Admin Call Center",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MainAccentMain
                     )
                     Text(
                         text = "Daftar pesan masuk dari pengguna",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MainCocoaSubtle
                     )
                 }
                 TextButton(onClick = onLogout) {
                     Text(
                         text = "Keluar",
-                        color = MaterialTheme.colorScheme.error,
+                        color = MainError,
                         fontWeight = FontWeight.Bold
                     )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Button(
-                onClick = onBukaModerasi,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Moderasi Barang (Setujui / Tolak)", fontWeight = FontWeight.Bold)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -262,10 +250,10 @@ private fun DaftarTiketAdminScreen(
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                    focusedBorderColor = MainAccentMain,
+                    unfocusedBorderColor = MainSoftLine,
+                    focusedContainerColor = MainCardBg,
+                    unfocusedContainerColor = MainCardBg
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -281,7 +269,7 @@ private fun DaftarTiketAdminScreen(
                     val pesanTerakhir = tiket.daftarPesan.lastOrNull()
                     Card(
                         shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        colors = CardDefaults.cardColors(containerColor = MainCardBg),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -297,14 +285,14 @@ private fun DaftarTiketAdminScreen(
                                 modifier = Modifier
                                     .size(48.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                                    .background(MainSand),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = tiket.namaUser.firstOrNull()?.uppercase() ?: "?",
                                     fontSize = 20.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MainAccentMain
                                 )
                             }
 
@@ -316,13 +304,13 @@ private fun DaftarTiketAdminScreen(
                                         text = tiket.namaUser,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onBackground,
+                                        color = MainCocoaInk,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
                                         text = pesanTerakhir?.waktu ?: "",
                                         fontSize = 11.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MainCocoaSubtle
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(3.dp))
@@ -331,7 +319,7 @@ private fun DaftarTiketAdminScreen(
                                     fontSize = 13.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MainCocoaSubtle
                                 )
                             }
 
@@ -341,14 +329,14 @@ private fun DaftarTiketAdminScreen(
                                     modifier = Modifier
                                         .size(24.dp)
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary),
+                                        .background(MainAccentMain),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = tiket.belumDibaca.toString(),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimary
+                                        color = Color.White
                                     )
                                 }
                             }
@@ -383,7 +371,7 @@ private fun RuangBalasAdminScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MainCream
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -404,12 +392,12 @@ private fun RuangBalasAdminScreen(
                         text = tiket.namaUser,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MainCocoaInk
                     )
                     Text(
                         text = tiket.emailUser,
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MainCocoaSubtle
                     )
                 }
             }
@@ -437,9 +425,9 @@ private fun RuangBalasAdminScreen(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (pesan.dariAdmin) {
-                                    MaterialTheme.colorScheme.primary
+                                    MainAccentMain
                                 } else {
-                                    MaterialTheme.colorScheme.surface
+                                    MainCardBg
                                 }
                             ),
                             modifier = Modifier.clickable {
@@ -452,9 +440,9 @@ private fun RuangBalasAdminScreen(
                                 Text(
                                     text = pesan.teks,
                                     color = if (pesan.dariAdmin) {
-                                        MaterialTheme.colorScheme.onPrimary
+                                        Color.White
                                     } else {
-                                        MaterialTheme.colorScheme.onSurface
+                                        MainCocoaInk
                                     }
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
@@ -466,9 +454,9 @@ private fun RuangBalasAdminScreen(
                                     },
                                     fontSize = 10.sp,
                                     color = if (pesan.dariAdmin) {
-                                        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                                        Color.White.copy(alpha = 0.85f)
                                     } else {
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                        MainCocoaSubtle
                                     }
                                 )
                             }
@@ -490,10 +478,10 @@ private fun RuangBalasAdminScreen(
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                        focusedBorderColor = MainAccentMain,
+                        unfocusedBorderColor = MainSoftLine,
+                        focusedContainerColor = MainCardBg,
+                        unfocusedContainerColor = MainCardBg
                     ),
                     modifier = Modifier.weight(1f)
                 )
@@ -507,7 +495,7 @@ private fun RuangBalasAdminScreen(
                         }
                     },
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    colors = ButtonDefaults.buttonColors(containerColor = MainAccentMain),
                     modifier = Modifier.height(52.dp)
                 ) {
                     Text("Balas", fontWeight = FontWeight.Bold)

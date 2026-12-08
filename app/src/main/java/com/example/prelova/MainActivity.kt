@@ -44,11 +44,6 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf<String?>(null)
                 }
 
-                // Tombol kembali dari halaman Moderasi Admin
-                BackHandler(enabled = layar == "moderasi") {
-                    layar = "admin"
-                }
-
                 // Tombol kembali dari halaman Daftar
                 BackHandler(enabled = layar == "register") {
                     authVm.clearState()
@@ -93,19 +88,7 @@ class MainActivity : ComponentActivity() {
                             }
                         )
 
-                        "moderasi" -> AdminDashboardScreen(
-                            daftarProduk = ProdukStore.daftar,
-                            onKembali = { layar = "admin" },
-                            onSetujuiProduk = { id ->
-                                ProdukStore.ubahStatus(id, StatusProduk.DISETUJUI)
-                            },
-                            onTolakProduk = { id, alasan ->
-                                ProdukStore.ubahStatus(id, StatusProduk.DITOLAK, alasan)
-                            }
-                        )
-
-                        "admin" -> AdminChatScreen(
-                            onBukaModerasi = { layar = "moderasi" },
+                        "admin" -> AdminHomeScreen(
                             onLogout = {
                                 authVm.logout()
                                 namaUser = ""
