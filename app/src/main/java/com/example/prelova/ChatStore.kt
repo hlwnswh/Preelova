@@ -4,12 +4,20 @@ import androidx.compose.runtime.mutableStateListOf
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
+
+enum class StatusKirim {
+    TERKIRIM,   // ✓ terkirim dari HP kita
+    DITERIMA,   // ✓✓ sudah sampai ke lawan bicara
+    DIBACA      // ✓✓ (biru) sudah dibaca
+}
 
 data class PesanChat(
-    val id: String = System.currentTimeMillis().toString(),
+    val id: String = UUID.randomUUID().toString(),
     val pengirimId: String,
     val teks: String,
-    val waktu: String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+    val waktu: String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()),
+    val status: StatusKirim = StatusKirim.TERKIRIM
 )
 
 data class Percakapan(
@@ -34,7 +42,7 @@ object ChatStore {
             namaProduk = "Jaket Denim Vintage",
             hargaProduk = "Rp 150.000",
             daftarPesan = mutableStateListOf(
-                PesanChat(pengirimId = "pembeli", teks = "Halo kak, jaket denimnya masih ada?", waktu = "10:15"),
+                PesanChat(pengirimId = "pembeli", teks = "Halo kak, jaket denimnya masih ada?", waktu = "10:15", status = StatusKirim.DIBACA),
                 PesanChat(pengirimId = "penjual", teks = "Masih kak, kondisi 95% mulus. Mau COD daerah mana?", waktu = "10:17")
             )
         )
@@ -69,5 +77,27 @@ object ChatStore {
 
         daftarPercakapan.remove(chat)
         daftarPercakapan.add(0, chat)
+    }
+
+    /** Pesan pembeli sudah sampai ke penjual (Diterima). */
+    fun tandaiDiterima(percakapanId: String) {
+        val chat = daftarPercakapan.find { it.id == percakapanId } ?: return
+        for (i in chat.daftarPesan.indices) {
+            val p = chat.daftarPesan[i]
+            if (p.pengirimId == "pembeli" && p.status == StatusKirim.TERKIRIM) {
+                chat.daftarPesan[i] = p.copy(status = StatusKirim.DITERIMA)
+            }
+        }
+    }
+
+    /** Penjual sudah membaca semua pesan pembeli (Dibaca). */
+    fun tandaiDilihat(percakapanId: String) {
+        val chat = daftarPercakapan.find { it.id == percakapanId } ?: return
+        for (i in chat.daftarPesan.indices) {
+            val p = chat.daftarPesan[i]
+            if (p.pengirimId == "pembeli" && p.status != StatusKirim.DIBACA) {
+                chat.daftarPesan[i] = p.copy(status = StatusKirim.DIBACA)
+            }
+        }
     }
 }

@@ -74,6 +74,7 @@ data class TiketChatUser(
 
 @Composable
 fun AdminChatScreen(
+    onBukaModerasi: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
     val daftarTiket = remember {
@@ -184,6 +185,7 @@ fun AdminChatScreen(
                 }
                 tiketTerpilihId = tiket.userId
             },
+            onBukaModerasi = onBukaModerasi,
             onLogout = onLogout
         )
     }
@@ -195,6 +197,7 @@ fun AdminChatScreen(
 private fun DaftarTiketAdminScreen(
     daftarTiket: List<TiketChatUser>,
     onPilihTiket: (TiketChatUser) -> Unit,
+    onBukaModerasi: () -> Unit,
     onLogout: () -> Unit
 ) {
     var cariUser by rememberSaveable { mutableStateOf("") }
@@ -237,6 +240,16 @@ private fun DaftarTiketAdminScreen(
                         fontWeight = FontWeight.Bold
                     )
                 }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Button(
+                onClick = onBukaModerasi,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Moderasi Barang (Setujui / Tolak)", fontWeight = FontWeight.Bold)
             }
 
             Spacer(modifier = Modifier.height(12.dp))

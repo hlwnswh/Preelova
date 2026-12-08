@@ -126,6 +126,20 @@ private val produkAwal = listOf(
     Produk("init-8", "Kamera Pocket", "Rp 500.000", "Bandung", "Elektronik", "Lensa bersih, siap pakai.", namaPenjual = "Kamera Second Bdg")
 )
 
+/**
+ * Daftar produk SEMENTARA di memori (belum database).
+ * Disimpan di level aplikasi supaya tidak hilang saat logout/login,
+ * sehingga barang yang diupload penjual bisa dilihat & disetujui admin.
+ */
+internal object ProdukStore {
+    val daftar = mutableStateListOf<Produk>().apply { addAll(produkAwal) }
+
+    fun ubahStatus(id: String, status: StatusProduk, catatan: String? = null) {
+        val i = daftar.indexOfFirst { it.id == id }
+        if (i >= 0) daftar[i] = daftar[i].copy(status = status, catatan = catatan)
+    }
+}
+
 private data class TabItem(val label: String, val ikon: Ikon)
 
 private val daftarTab = listOf(
@@ -137,7 +151,8 @@ private val daftarTab = listOf(
 
 internal enum class StatusChat {
     TERKIRIM,
-    DILIHAT
+    DITERIMA,
+    DIBACA
 }
 
 internal data class PesanItem(
@@ -153,6 +168,7 @@ internal data class PesanItem(
 fun MainScreen(
     namaPengguna: String = "Pengguna Preelova",
     emailPengguna: String = "email@contoh.com",
+    isAdmin: Boolean = false,
     onLogout: () -> Unit = {}
 ) {
     val keyboardTerbuka = WindowInsets.isImeVisible
@@ -164,9 +180,7 @@ fun MainScreen(
     var bukaAdminDashboard by rememberSaveable { mutableStateOf(false) }
     var produkDetailId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val daftarProduk = remember {
-        mutableStateListOf<Produk>().apply { addAll(produkAwal) }
-    }
+    val daftarProduk = ProdukStore.daftar
 
     val emailSaya = emailPengguna.trim().lowercase()
     val produkSaya = daftarProduk.filter { it.emailPenjual == emailSaya }
@@ -187,7 +201,7 @@ fun MainScreen(
             PesanItem(
                 teks = "Halo, ada yang bisa dibantu soal barang atau akun di Preelova?",
                 dariPengguna = false,
-                status = StatusChat.DILIHAT
+                status = StatusChat.DIBACA
             )
         )
     }
@@ -339,15 +353,11 @@ fun MainScreen(
                                 },
                                 onLihatDetail = { produkDetailId = it },
                                 onHapusBarang = { id -> daftarProduk.removeAll { it.id == id } },
-                                onTandaiTerjual = { id -> ubahStatus(id, StatusProduk.TERJUAL) },
-                                onSimulasiSetujui = { id -> ubahStatus(id, StatusProduk.DISETUJUI) },
-                                onSimulasiTolak = { id ->
-                                    ubahStatus(id, StatusProduk.DITOLAK, "Foto kurang jelas")
-                                }
+                                onTandaiTerjual = { id -> ubahStatus(id, StatusProduk.TERJUAL) }
                             )
                         }
 
-                        bukaAdminDashboard -> {
+                        bukaAdminDashboard && isAdmin -> {
                             AdminDashboardScreen(
                                 daftarProduk = daftarProduk,
                                 onKembali = { bukaAdminDashboard = false },
@@ -366,6 +376,7 @@ fun MainScreen(
                                 jumlahMenungguAdmin = jumlahMenungguAdmin,
                                 onJualBarangClick = { bukaJualBarang = true },
                                 onTokoSayaClick = { bukaTokoSaya = true },
+                                tampilkanModerasi = isAdmin,
                                 onAdminClick = { bukaAdminDashboard = true },
                                 onLogout = onLogout
                             )
@@ -381,7 +392,8 @@ fun MainScreen(
                         jumlahMenungguAdmin = jumlahMenungguAdmin,
                         onJualBarangClick = { bukaJualBarang = true },
                         onTokoSayaClick = { bukaTokoSaya = true },
-                        onAdminClick = { bukaAdminDashboard = true },
+                        tampilkanModerasi = isAdmin,
+                                onAdminClick = { bukaAdminDashboard = true },
                         onLogout = onLogout
                     )
                 }
@@ -987,12 +999,16 @@ internal fun ChatScreen(
 
                             if (dariSaya) {
                                 Spacer(modifier = Modifier.height(3.dp))
-                                val sudahDilihat = pesan.status == StatusChat.DILIHAT
+                                val labelStatus = when (pesan.status) {
+                                    StatusChat.TERKIRIM -> "✓ Terkirim"
+                                    StatusChat.DITERIMA -> "✓✓ Diterima"
+                                    StatusChat.DIBACA -> "✓✓ Dibaca"
+                                }
                                 Text(
-                                    text = if (sudahDilihat) "✓✓ Dilihat" else "✓ Terkirim",
+                                    text = labelStatus,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = if (sudahDilihat) Color(0xFF9BE7FF) else Color.White.copy(alpha = 0.78f),
+                                    color = if (pesan.status == StatusChat.DIBACA) Color(0xFF9BE7FF) else Color.White.copy(alpha = 0.78f),
                                     modifier = Modifier.align(Alignment.End)
                                 )
                             }
@@ -1036,11 +1052,19 @@ internal fun ChatScreen(
                             inputTeks = ""
 
                             coroutineScope.launch {
-                                delay(1000)
+                                delay(700)
                                 for (i in daftarPesan.indices) {
                                     val item = daftarPesan[i]
                                     if (item.dariPengguna && item.status == StatusChat.TERKIRIM) {
-                                        daftarPesan[i] = item.copy(status = StatusChat.DILIHAT)
+                                        daftarPesan[i] = item.copy(status = StatusChat.DITERIMA)
+                                    }
+                                }
+
+                                delay(800)
+                                for (i in daftarPesan.indices) {
+                                    val item = daftarPesan[i]
+                                    if (item.dariPengguna && item.status != StatusChat.DIBACA) {
+                                        daftarPesan[i] = item.copy(status = StatusChat.DIBACA)
                                     }
                                 }
 
@@ -1049,7 +1073,7 @@ internal fun ChatScreen(
                                     PesanItem(
                                         teks = "Terima kasih sudah menghubungi Call Center Preelova. Silakan sampaikan kendala Anda.",
                                         dariPengguna = false,
-                                        status = StatusChat.DILIHAT
+                                        status = StatusChat.DIBACA
                                     )
                                 )
                             }
@@ -1076,6 +1100,7 @@ private fun ProfilScreen(
     email: String,
     jumlahBarangToko: Int,
     jumlahMenungguAdmin: Int,
+    tampilkanModerasi: Boolean,
     onJualBarangClick: () -> Unit,
     onTokoSayaClick: () -> Unit,
     onAdminClick: () -> Unit,
@@ -1134,13 +1159,15 @@ private fun ProfilScreen(
             subjudul = "Pasang iklan barang preloved",
             onClick = onJualBarangClick
         )
-        Spacer(modifier = Modifier.height(10.dp))
-        MenuProfilRow(
-            ikon = Ikon.Profil,
-            judul = "Moderasi Admin",
-            subjudul = if (jumlahMenungguAdmin == 0) "Cek & setujui barang masuk" else "$jumlahMenungguAdmin barang menunggu review",
-            onClick = onAdminClick
-        )
+        if (tampilkanModerasi) {
+            Spacer(modifier = Modifier.height(10.dp))
+            MenuProfilRow(
+                ikon = Ikon.Profil,
+                judul = "Moderasi Admin",
+                subjudul = if (jumlahMenungguAdmin == 0) "Cek & setujui barang masuk" else "$jumlahMenungguAdmin barang menunggu review",
+                onClick = onAdminClick
+            )
+        }
 
         Spacer(modifier = Modifier.weight(1f))
 

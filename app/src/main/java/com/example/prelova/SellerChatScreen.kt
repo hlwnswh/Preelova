@@ -28,12 +28,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 // Palet warna selaras dengan halaman Beranda
-private val ChatBgCream = Color(0xFFF7F2EA)
-private val ChatSurfaceWhite = Color(0xFFFFFFFF)
-private val ChatEspresso = Color(0xFF3A2118)
-private val ChatTextSecondary = Color(0xFF756259)
-private val ChatBorder = Color(0xFFE3D8CC)
-private val ChatSoftAccent = Color(0xFFE4D0C3)
+private val ChatBgCream = MainCream
+private val ChatSurfaceWhite = MainCardBg
+private val ChatEspresso = MainAccentMain
+private val ChatTextSecondary = MainCocoaSubtle
+private val ChatBorder = MainSoftLine
+private val ChatSoftAccent = MainSand
 
 // Warna tanda "Dilihat" (biru muda, terbaca di atas gelembung cokelat tua)
 private val ChatSeenBlue = Color(0xFF9BE7FF)
@@ -311,8 +311,11 @@ fun SellerChatScreen(
 
                                 coroutineScope.launch {
                                     delay(1200)
-                                    // Penjual "membaca" pesan sebelum membalas
+                                    // Pesan sampai (Diterima), lalu dibaca (Dibaca), baru dibalas
+                                    ChatStore.tandaiDiterima(percakapan.id)
+                                    delay(800)
                                     ChatStore.tandaiDilihat(percakapan.id)
+                                    delay(600)
                                     val balasan = when {
                                         teksTerkirim.contains("COD", ignoreCase = true) ->
                                             "Boleh kak! Kita bisa ketemuan sore ini jam 16.00 di area kampus/alun-alun ya."
@@ -387,11 +390,17 @@ fun SellerChatScreen(
                                 )
                                 // Tanda status hanya untuk pesan yang kita kirim
                                 if (isPembeli) {
-                                    val dilihat = pesan.status == StatusPesan.DILIHAT
+                                    val labelStatus = when (pesan.status) {
+                                        StatusKirim.TERKIRIM -> "✓ Terkirim"
+                                        StatusKirim.DITERIMA -> "✓✓ Diterima"
+                                        StatusKirim.DIBACA -> "✓✓ Dibaca"
+                                    }
                                     Text(
-                                        text = if (dilihat) "✓✓ Dilihat" else "✓ Terkirim",
-                                        color = if (dilihat) ChatSeenBlue else ChatSurfaceWhite.copy(alpha = 0.75f),
-                                        fontSize = 10.sp
+                                        text = labelStatus,
+                                        color = if (pesan.status == StatusKirim.DIBACA) ChatSeenBlue
+                                        else ChatSurfaceWhite.copy(alpha = 0.78f),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Medium
                                     )
                                 }
                             }
@@ -467,8 +476,11 @@ fun SellerChatScreen(
 
                             coroutineScope.launch {
                                 delay(1000)
-                                // Penjual "membaca" pesan sebelum membalas
+                                // Pesan sampai (Diterima), lalu dibaca (Dibaca), baru dibalas
+                                ChatStore.tandaiDiterima(percakapan.id)
+                                delay(800)
                                 ChatStore.tandaiDilihat(percakapan.id)
+                                delay(600)
                                 ChatStore.kirimPesan(
                                     percakapan.id,
                                     "✅ Sepakat kak! Ditunggu di $lokasiCod pada $waktuCod ya.",
