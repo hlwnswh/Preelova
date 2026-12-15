@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import com.example.prelova.data.model.ApiResponse
+import com.example.prelova.data.model.FavoriteResult
 import com.example.prelova.data.model.ProductDto
 import com.example.prelova.data.model.ProductIdRequest
 import com.example.prelova.data.model.ReviewRequest
@@ -51,6 +52,19 @@ class ProductRepository(context: Context) {
     suspend fun semuaUntukAdmin(): Result<List<ProductDto>> {
         val auth = bearer() ?: return Result.failure(Exception(sesiHabis))
         return panggil { api.getAdminProducts(auth) }.map { it ?: emptyList() }
+    }
+
+    // ---------- Favorit ----------
+
+    suspend fun favoritku(): Result<List<Int>> {
+        val auth = bearer() ?: return Result.failure(Exception(sesiHabis))
+        return panggil { api.getFavorites(auth) }.map { it ?: emptyList() }
+    }
+
+    suspend fun ubahFavorit(idProduk: Int): Result<FavoriteResult> {
+        val auth = bearer() ?: return Result.failure(Exception(sesiHabis))
+        return panggil { api.toggleFavorite(auth, ProductIdRequest(idProduk)) }
+            .mapCatching { it ?: throw Exception("Data favorit dari server kosong.") }
     }
 
     // ---------- Penjual ----------
