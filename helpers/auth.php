@@ -57,4 +57,15 @@ function authenticateUser() {
     return $user;
 }
 
+// Hanya untuk akun dengan role admin
+function requireAdmin() {
+    $user = authenticateUser();
+
+    if (($user["role"] ?? "") !== "admin") {
+        response(false, "Akses ditolak. Khusus admin.", null, 403);
+    }
+
+    return $user;
+}
+
 ?>

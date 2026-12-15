@@ -1,43 +1,18 @@
 <?php
 
 require_once __DIR__ . "/../../config/database.php";
-require_once __DIR__ . "/../../helpers/response.php";
+require_once __DIR__ . "/../../helpers/product.php";
 
-$sql = "
-    SELECT
-        p.id_product,
-        p.id_user,
-        p.id_category,
-        c.nama_kategori,
-        p.nama_barang,
-        p.harga,
-        p.lokasi,
-        p.deskripsi,
-        p.kondisi,
-        p.status,
-        p.created_at
-    FROM products p
-    INNER JOIN categories c ON p.id_category = c.id_category
-    WHERE p.status = 'approved'
-    ORDER BY p.created_at DESC
-";
+requireMethod("GET");
 
-$result = $conn->query($sql);
+// Katalog publik: hanya produk yang sudah disetujui admin
+$produk = ambilDaftarProduk($conn, "WHERE p.status = 'approved'");
 
-if (!$result) {
-    response(false, "Gagal mengambil data produk.", null, 500);
+// Email penjual tidak ditampilkan ke publik
+foreach ($produk as &$p) {
+    $p["email_penjual"] = null;
 }
 
-$products = [];
-
-while ($row = $result->fetch_assoc()) {
-    $products[] = $row;
-}
-
-response(
-    true,
-    "Data produk berhasil diambil.",
-    $products
-);
+response(true, "Data produk berhasil diambil.", $produk);
 
 ?>
