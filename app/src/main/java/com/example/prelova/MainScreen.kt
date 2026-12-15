@@ -291,18 +291,6 @@ private val daftarTab = listOf(
     TabItem("Profil", Ikon.Profil)
 )
 
-internal enum class StatusChat {
-    TERKIRIM,
-    DITERIMA,
-    DIBACA
-}
-
-internal data class PesanItem(
-    val teks: String,
-    val dariPengguna: Boolean,
-    val status: StatusChat = StatusChat.TERKIRIM
-)
-
 // ---------- Kerangka utama + bottom navigation ----------
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -350,16 +338,6 @@ fun MainScreen(
     fun ubahStatus(id: String, status: StatusProduk, catatan: String? = null) {
         val i = daftarProduk.indexOfFirst { it.id == id }
         if (i >= 0) daftarProduk[i] = daftarProduk[i].copy(status = status, catatan = catatan)
-    }
-
-    val pesanCallCenter = remember {
-        mutableStateListOf(
-            PesanItem(
-                teks = "Halo, ada yang bisa dibantu soal barang atau akun di Preelova?",
-                dariPengguna = false,
-                status = StatusChat.DIBACA
-            )
-        )
     }
 
     var namaProfil by rememberSaveable { mutableStateOf(namaPengguna) }
@@ -1022,7 +1000,7 @@ private fun BannerBeranda() {
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Diskusi langsung & COD aman tanpa ribet",
+                text = "Diskusi langsung dengan penjual, tanpa ribet",
                 fontSize = 12.sp,
                 color = Color.White.copy(alpha = 0.8f)
             )
@@ -1159,176 +1137,6 @@ private fun KartuProduk(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-            }
-        }
-    }
-}
-
-// ---------- Tab 2: Call Center (ChatScreen) ----------
-
-@Composable
-internal fun ChatScreen(
-    dariCallCenter: Boolean,
-    daftarPesan: MutableList<PesanItem>
-) {
-    var inputTeks by rememberSaveable { mutableStateOf("") }
-    val coroutineScope = rememberCoroutineScope()
-    val scrollState = rememberScrollState()
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MainCream)
-            .statusBarsPadding()
-            .imePadding()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MainCardBg)
-                .padding(horizontal = 20.dp, vertical = 14.dp)
-        ) {
-            Text(
-                text = if (dariCallCenter) "Call Center Preelova" else "Bantuan",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-                fontFamily = FontFamily.Serif,
-                color = MainCocoaInk
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = "Tim bantuan siap membantu kendala akun & transaksi COD",
-                fontSize = 12.sp,
-                color = MainCocoaSubtle
-            )
-        }
-
-        HorizontalDivider(color = MainSoftLine)
-
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            daftarPesan.forEach { pesan ->
-                val dariSaya = pesan.dariPengguna
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = if (dariSaya) Alignment.End else Alignment.Start
-                ) {
-                    Surface(
-                        color = if (dariSaya) MainAccentMain else MainCardBg,
-                        shape = RoundedCornerShape(
-                            topStart = 16.dp,
-                            topEnd = 16.dp,
-                            bottomStart = if (dariSaya) 16.dp else 4.dp,
-                            bottomEnd = if (dariSaya) 4.dp else 16.dp
-                        ),
-                        border = if (dariSaya) null else BorderStroke(1.dp, MainSoftLine),
-                        modifier = Modifier.widthIn(max = 280.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = pesan.teks,
-                                fontSize = 14.sp,
-                                color = if (dariSaya) Color.White else MainCocoaInk
-                            )
-
-                            if (dariSaya) {
-                                Spacer(modifier = Modifier.height(3.dp))
-                                val labelStatus = when (pesan.status) {
-                                    StatusChat.TERKIRIM -> "✓ Terkirim"
-                                    StatusChat.DITERIMA -> "✓✓ Diterima"
-                                    StatusChat.DIBACA -> "✓✓ Dibaca"
-                                }
-                                Text(
-                                    text = labelStatus,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (pesan.status == StatusChat.DIBACA) Color(0xFF9BE7FF) else Color.White.copy(alpha = 0.78f),
-                                    modifier = Modifier.align(Alignment.End)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MainCardBg)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            KolomCari(
-                value = inputTeks,
-                onValueChange = { inputTeks = it },
-                placeholder = "Tulis pesan ke Call Center...",
-                ikon = null,
-                modifier = Modifier.weight(1f),
-                tampilkanHapus = false
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(MainAccentMain)
-                    .clickable {
-                        val teksBersih = inputTeks.trim()
-                        if (teksBersih.isNotEmpty()) {
-                            daftarPesan.add(
-                                PesanItem(
-                                    teks = teksBersih,
-                                    dariPengguna = true,
-                                    status = StatusChat.TERKIRIM
-                                )
-                            )
-                            inputTeks = ""
-
-                            coroutineScope.launch {
-                                delay(700)
-                                for (i in daftarPesan.indices) {
-                                    val item = daftarPesan[i]
-                                    if (item.dariPengguna && item.status == StatusChat.TERKIRIM) {
-                                        daftarPesan[i] = item.copy(status = StatusChat.DITERIMA)
-                                    }
-                                }
-
-                                delay(800)
-                                for (i in daftarPesan.indices) {
-                                    val item = daftarPesan[i]
-                                    if (item.dariPengguna && item.status != StatusChat.DIBACA) {
-                                        daftarPesan[i] = item.copy(status = StatusChat.DIBACA)
-                                    }
-                                }
-
-                                delay(600)
-                                daftarPesan.add(
-                                    PesanItem(
-                                        teks = "Terima kasih sudah menghubungi Call Center Preelova. Silakan sampaikan kendala Anda.",
-                                        dariPengguna = false,
-                                        status = StatusChat.DIBACA
-                                    )
-                                )
-                            }
-                        }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                IkonGaris(
-                    ikon = Ikon.Kirim,
-                    warna = Color.White,
-                    ukuran = 18.dp,
-                    tebal = 2f
-                )
             }
         }
     }
