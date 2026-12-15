@@ -64,7 +64,7 @@ fun AdminHomeScreen(onLogout: () -> Unit) {
     ) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Box(if (tab == 0) Modifier.fillMaxSize() else Modifier.size(0.dp)) {
-                AdminChatScreen(onLogout = onLogout)
+                AdminBantuanScreen(onLogout = onLogout)
             }
             Box(if (tab == 1) Modifier.fillMaxSize() else Modifier.size(0.dp)) {
                 AdminDashboardScreen(
