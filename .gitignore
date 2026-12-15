@@ -40,3 +40,7 @@ vendor/
 # Temporary files
 *.log
 Thumbs.db
+
+# Foto produk yang diupload
+uploads/products/*
+!uploads/products/.gitkeep

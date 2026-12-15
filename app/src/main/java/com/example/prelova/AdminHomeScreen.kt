@@ -17,7 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,6 +48,15 @@ fun AdminHomeScreen(onLogout: () -> Unit) {
     val keyboardTerbuka = WindowInsets.isImeVisible
     val jumlahMenunggu = ProdukStore.daftar.count { it.status == StatusProduk.MENUNGGU }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // Ambil data terbaru dari server saat halaman dibuka dan tiap pindah tab
+    LaunchedEffect(tab) {
+        val error = ProdukStore.muat(context, "", true)
+        if (error != null) Toast.makeText(context, error, Toast.LENGTH_LONG).show()
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -57,10 +71,18 @@ fun AdminHomeScreen(onLogout: () -> Unit) {
                     daftarProduk = ProdukStore.daftar,
                     onKembali = { tab = 0 },
                     onSetujuiProduk = { id ->
-                        ProdukStore.ubahStatus(id, StatusProduk.DISETUJUI)
+                        scope.launch {
+                            ProdukStore.review(context, id, true, null)?.let {
+                                Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                            }
+                        }
                     },
                     onTolakProduk = { id, alasan ->
-                        ProdukStore.ubahStatus(id, StatusProduk.DITOLAK, alasan)
+                        scope.launch {
+                            ProdukStore.review(context, id, false, alasan)?.let {
+                                Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                            }
+                        }
                     }
                 )
             }

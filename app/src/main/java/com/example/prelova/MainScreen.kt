@@ -1,6 +1,14 @@
 package com.example.prelova
 
+import android.content.Context
 import android.util.Log
+import android.widget.Toast
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import com.example.prelova.data.model.ProductDto
+import com.example.prelova.data.repository.ProductRepository
+import java.text.NumberFormat
+import java.util.Locale
 import androidx.compose.runtime.produceState
 import com.example.prelova.data.remote.RetrofitClient
 import kotlinx.coroutines.CancellationException
@@ -120,24 +128,126 @@ internal data class Produk(
 // Cadangan kalau API belum bisa dihubungi
 private val kategoriCadangan = listOf("Semua", "Fashion", "Elektronik", "Buku", "Lainnya")
 
-private val produkAwal = listOf(
-    Produk("init-1", "Jaket Denim Pria", "Rp 85.000", "Bandung", "Fashion", "Jaket denim bekas layak pakai, kondisi bagus.", namaPenjual = "Toko Denim Bandung"),
-    Produk("init-2", "Sepatu Sneakers", "Rp 150.000", "Jakarta", "Fashion", "Sneakers kasual nyaman dipakai sehari-hari.", namaPenjual = "Sneakers Second JKT"),
-    Produk("init-3", "Tas Ransel", "Rp 70.000", "Banjar", "Fashion", "Ransel muat laptop dan keperluan kuliah.", namaPenjual = "Lapak Tas Banjar"),
-    Produk("init-4", "Kemeja Flanel", "Rp 45.000", "Tasikmalaya", "Fashion", "Bahan flanel adem, tidak ada robek.", namaPenjual = "Preloved Tasik"),
-    Produk("init-5", "Headphone Bluetooth", "Rp 120.000", "Bandung", "Elektronik", "Suara jernih, baterai masih awet.", namaPenjual = "Audio Bekas Bdg"),
-    Produk("init-6", "Novel Bekas", "Rp 25.000", "Ciamis", "Buku", "Halaman lengkap, sampul terawat.", namaPenjual = "Rak Buku Ciamis"),
-    Produk("init-7", "Gitar Akustik", "Rp 350.000", "Garut", "Elektronik", "Senar aman, suara nyaring.", namaPenjual = "Musik Garut Store"),
-    Produk("init-8", "Kamera Pocket", "Rp 500.000", "Bandung", "Elektronik", "Lensa bersih, siap pakai.", namaPenjual = "Kamera Second Bdg")
-)
-
 /**
- * Daftar produk SEMENTARA di memori (belum database).
- * Disimpan di level aplikasi supaya tidak hilang saat logout/login,
- * sehingga barang yang diupload penjual bisa dilihat & disetujui admin.
+ * Daftar produk yang dimuat dari server (API Preelova).
+ * Isinya: katalog publik (disetujui) + produk milik penjual yang sedang login,
+ * atau semua produk bila yang login adalah admin.
  */
 internal object ProdukStore {
-    val daftar = mutableStateListOf<Produk>().apply { addAll(produkAwal) }
+    val daftar = mutableStateListOf<Produk>()
+
+    private var repoCache: ProductRepository? = null
+
+    private fun repo(context: Context): ProductRepository =
+        repoCache ?: ProductRepository(context.applicationContext).also { repoCache = it }
+
+    private fun statusDariApi(status: String): StatusProduk = when (status) {
+        "approved" -> StatusProduk.DISETUJUI
+        "rejected" -> StatusProduk.DITOLAK
+        "sold" -> StatusProduk.TERJUAL
+        else -> StatusProduk.MENUNGGU
+    }
+
+    private fun formatRupiah(nilai: Double): String {
+        val format = NumberFormat.getNumberInstance(Locale("id", "ID"))
+        return "Rp ${format.format(nilai.toLong())}"
+    }
+
+    private fun ProductDto.keProduk(emailSaya: String? = null): Produk = Produk(
+        id = id.toString(),
+        judul = namaBarang,
+        harga = formatRupiah(harga),
+        lokasi = lokasi,
+        kategori = kategori ?: "Lainnya",
+        deskripsi = deskripsi.orEmpty(),
+        fotoUri = foto?.firstOrNull()?.let { RetrofitClient.BASE_URL + it },
+        namaPenjual = namaPenjual ?: "Penjual Preelova",
+        emailPenjual = emailSaya ?: emailPenjual.orEmpty().trim().lowercase(),
+        status = statusDariApi(status),
+        catatan = catatan
+    )
+
+    /** Ambil ulang data dari server. Mengembalikan pesan error, atau null kalau berhasil. */
+    suspend fun muat(context: Context, emailSaya: String, sebagaiAdmin: Boolean): String? {
+        val r = repo(context)
+        val peta = LinkedHashMap<String, Produk>()
+        var error: String? = null
+
+        r.katalog()
+            .onSuccess { list -> list.forEach { peta[it.id.toString()] = it.keProduk() } }
+            .onFailure { error = it.message }
+
+        if (sebagaiAdmin) {
+            r.semuaUntukAdmin()
+                .onSuccess { list -> list.forEach { peta[it.id.toString()] = it.keProduk() } }
+                .onFailure { error = it.message }
+        } else if (emailSaya.isNotBlank()) {
+            r.milikku()
+                .onSuccess { list ->
+                    list.forEach { peta[it.id.toString()] = it.keProduk(emailSaya) }
+                }
+                .onFailure { error = it.message }
+        }
+
+        // Kalau gagal total, pertahankan data lama supaya layar tidak tiba-tiba kosong
+        if (error == null || peta.isNotEmpty()) {
+            val terurut = peta.values.sortedByDescending { it.id.toLongOrNull() ?: 0L }
+            daftar.clear()
+            daftar.addAll(terurut)
+        }
+        return error
+    }
+
+    /** Upload barang baru (status awal: menunggu persetujuan). Null = berhasil. */
+    suspend fun upload(context: Context, barang: BarangJualan, emailSaya: String): String? {
+        var error: String? = null
+        repo(context)
+            .upload(
+                judul = barang.judul,
+                harga = barang.harga,
+                lokasi = barang.lokasi,
+                kategori = barang.kategori,
+                deskripsi = barang.deskripsi,
+                fotoUri = barang.fotoUri
+            )
+            .onSuccess { dto -> daftar.add(0, dto.keProduk(emailSaya)) }
+            .onFailure { error = it.message ?: "Upload gagal." }
+        return error
+    }
+
+    suspend fun tandaiTerjual(context: Context, id: String): String? {
+        val idAngka = id.toIntOrNull() ?: return "Produk tidak valid."
+        var error: String? = null
+        repo(context).tandaiTerjual(idAngka)
+            .onSuccess { ubahStatus(id, StatusProduk.TERJUAL) }
+            .onFailure { error = it.message ?: "Gagal memperbarui status." }
+        return error
+    }
+
+    suspend fun hapus(context: Context, id: String): String? {
+        val idAngka = id.toIntOrNull() ?: return "Produk tidak valid."
+        var error: String? = null
+        repo(context).hapus(idAngka)
+            .onSuccess { daftar.removeAll { it.id == id } }
+            .onFailure { error = it.message ?: "Gagal menghapus produk." }
+        return error
+    }
+
+    /** Keputusan admin: setujui atau tolak (dengan alasan). */
+    suspend fun review(context: Context, id: String, setujui: Boolean, alasan: String?): String? {
+        val idAngka = id.toIntOrNull() ?: return "Produk tidak valid."
+        var error: String? = null
+        repo(context).review(idAngka, setujui, alasan)
+            .onSuccess {
+                ubahStatus(
+                    id,
+                    if (setujui) StatusProduk.DISETUJUI else StatusProduk.DITOLAK,
+                    if (setujui) null else alasan
+                )
+            }
+            .onFailure { error = it.message ?: "Gagal menyimpan keputusan." }
+        return error
+    }
 
     fun ubahStatus(id: String, status: StatusProduk, catatan: String? = null) {
         val i = daftar.indexOfFirst { it.id == id }
@@ -187,7 +297,21 @@ fun MainScreen(
 
     val daftarProduk = ProdukStore.daftar
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var sedangUpload by remember { mutableStateOf(false) }
+
+    fun beriTahu(pesan: String) {
+        Toast.makeText(context, pesan, Toast.LENGTH_LONG).show()
+    }
+
     val emailSaya = emailPengguna.trim().lowercase()
+
+    // Muat data dari server saat layar dibuka, dan tiap kali pindah tab / buka Toko Saya
+    LaunchedEffect(emailSaya, isAdmin, tabAktif, bukaTokoSaya) {
+        val error = ProdukStore.muat(context, emailSaya, isAdmin)
+        if (error != null && ProdukStore.daftar.isEmpty()) beriTahu(error)
+    }
     val produkSaya = daftarProduk.filter { it.emailPenjual == emailSaya }
     val jumlahMenungguAdmin = daftarProduk.count { it.status == StatusProduk.MENUNGGU }
 
@@ -325,24 +449,22 @@ fun MainScreen(
                             JualBarangScreen(
                                 onKembali = { bukaJualBarang = false },
                                 onUploadBarang = { barangBaru ->
-                                    daftarProduk.add(
-                                        0,
-                                        Produk(
-                                            id = System.currentTimeMillis().toString(),
-                                            judul = barangBaru.judul,
-                                            harga = barangBaru.harga,
-                                            lokasi = barangBaru.lokasi,
-                                            kategori = barangBaru.kategori,
-                                            deskripsi = barangBaru.deskripsi,
-                                            fotoUri = barangBaru.fotoUri,
-                                            namaPenjual = namaPengguna,
-                                            emailPenjual = emailSaya,
-                                            status = StatusProduk.MENUNGGU
-                                        )
-                                    )
-                                    bukaJualBarang = false
-                                    bukaTokoSaya = true
-                                    tabAktif = 3
+                                    if (!sedangUpload) {
+                                        sedangUpload = true
+                                        beriTahu("Mengunggah barang...")
+                                        scope.launch {
+                                            val error = ProdukStore.upload(context, barangBaru, emailSaya)
+                                            sedangUpload = false
+                                            if (error == null) {
+                                                beriTahu("Barang terkirim, menunggu persetujuan admin.")
+                                                bukaJualBarang = false
+                                                bukaTokoSaya = true
+                                                tabAktif = 3
+                                            } else {
+                                                beriTahu(error)
+                                            }
+                                        }
+                                    }
                                 }
                             )
                         }
@@ -357,8 +479,12 @@ fun MainScreen(
                                     bukaJualBarang = true
                                 },
                                 onLihatDetail = { produkDetailId = it },
-                                onHapusBarang = { id -> daftarProduk.removeAll { it.id == id } },
-                                onTandaiTerjual = { id -> ubahStatus(id, StatusProduk.TERJUAL) }
+                                onHapusBarang = { id ->
+                                    scope.launch { ProdukStore.hapus(context, id)?.let { beriTahu(it) } }
+                                },
+                                onTandaiTerjual = { id ->
+                                    scope.launch { ProdukStore.tandaiTerjual(context, id)?.let { beriTahu(it) } }
+                                }
                             )
                         }
 
@@ -366,9 +492,11 @@ fun MainScreen(
                             AdminDashboardScreen(
                                 daftarProduk = daftarProduk,
                                 onKembali = { bukaAdminDashboard = false },
-                                onSetujuiProduk = { id -> ubahStatus(id, StatusProduk.DISETUJUI) },
+                                onSetujuiProduk = { id ->
+                                    scope.launch { ProdukStore.review(context, id, true, null)?.let { beriTahu(it) } }
+                                },
                                 onTolakProduk = { id, alasan ->
-                                    ubahStatus(id, StatusProduk.DITOLAK, alasan)
+                                    scope.launch { ProdukStore.review(context, id, false, alasan)?.let { beriTahu(it) } }
                                 }
                             )
                         }

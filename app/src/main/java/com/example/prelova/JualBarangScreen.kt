@@ -85,6 +85,9 @@ private fun formatHargaRupiah(nilai: Long): String {
     return "Rp ${formatter.format(nilai)}"
 }
 
+// Cache sederhana supaya foto dari server tidak diunduh ulang tiap kartu digulir
+private val cacheFoto = android.util.LruCache<String, Bitmap>(40)
+
 @Composable
 fun FotoBarangPreview(
     fotoUri: String?,
@@ -92,15 +95,24 @@ fun FotoBarangPreview(
 ) {
     val context = LocalContext.current
     val bitmap by produceState<Bitmap?>(initialValue = null, key1 = fotoUri) {
-        value = if (fotoUri.isNullOrBlank()) {
+        val alamat = fotoUri.orEmpty()
+        value = if (alamat.isBlank()) {
             null
         } else {
-            withContext(Dispatchers.IO) {
+            cacheFoto.get(alamat) ?: withContext(Dispatchers.IO) {
                 try {
-                    val uri = Uri.parse(fotoUri)
-                    context.contentResolver.openInputStream(uri)?.use { stream ->
-                        BitmapFactory.decodeStream(stream)
+                    val hasil = if (alamat.startsWith("http://") || alamat.startsWith("https://")) {
+                        // Foto dari server Preelova
+                        java.net.URL(alamat).openStream().use { stream ->
+                            BitmapFactory.decodeStream(stream)
+                        }
+                    } else {
+                        // Foto baru dipilih dari galeri
+                        context.contentResolver.openInputStream(Uri.parse(alamat))?.use { stream ->
+                            BitmapFactory.decodeStream(stream)
+                        }
                     }
+                    hasil?.also { cacheFoto.put(alamat, it) }
                 } catch (_: Exception) {
                     null
                 }
