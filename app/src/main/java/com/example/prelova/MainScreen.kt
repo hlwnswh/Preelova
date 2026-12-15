@@ -1,5 +1,9 @@
 package com.example.prelova
 
+import android.util.Log
+import androidx.compose.runtime.produceState
+import com.example.prelova.data.remote.RetrofitClient
+import kotlinx.coroutines.CancellationException
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -113,7 +117,8 @@ internal data class Produk(
     val catatan: String? = null
 )
 
-private val daftarKategori = listOf("Semua", "Fashion", "Elektronik", "Buku", "Lainnya")
+// Cadangan kalau API belum bisa dihubungi
+private val kategoriCadangan = listOf("Semua", "Fashion", "Elektronik", "Buku", "Lainnya")
 
 private val produkAwal = listOf(
     Produk("init-1", "Jaket Denim Pria", "Rp 85.000", "Bandung", "Fashion", "Jaket denim bekas layak pakai, kondisi bagus.", namaPenjual = "Toko Denim Bandung"),
@@ -393,7 +398,7 @@ fun MainScreen(
                         onJualBarangClick = { bukaJualBarang = true },
                         onTokoSayaClick = { bukaTokoSaya = true },
                         tampilkanModerasi = isAdmin,
-                                onAdminClick = { bukaAdminDashboard = true },
+                        onAdminClick = { bukaAdminDashboard = true },
                         onLogout = onLogout
                     )
                 }
@@ -676,6 +681,21 @@ private fun BerandaScreen(
 ) {
     var cari by rememberSaveable { mutableStateOf("") }
     var kategoriAktif by rememberSaveable { mutableStateOf("Semua") }
+
+    // Ambil kategori dari API; pakai daftar cadangan kalau gagal
+    val daftarKategori by produceState(initialValue = kategoriCadangan) {
+        try {
+            val respons = RetrofitClient.apiService.getCategories()
+            val isi = respons.body()
+            if (respons.isSuccessful && isi?.success == true && !isi.data.isNullOrEmpty()) {
+                value = listOf("Semua") + isi.data.map { it.nama }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("Kategori", "Gagal mengambil kategori", e)
+        }
+    }
 
     val hasil = daftarProduk.filter {
         it.status == StatusProduk.DISETUJUI &&
