@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -371,6 +372,8 @@ private fun RuangBalasAdminScreen(
     }
 
     Scaffold(
+        // Layar ikut naik saat keyboard muncul
+        modifier = Modifier.imePadding(),
         containerColor = MainCream
     ) { innerPadding ->
         Column(
@@ -413,8 +416,8 @@ private fun RuangBalasAdminScreen(
             ) {
                 tiket.daftarPesan.forEachIndexed { index, pesan ->
                     val labelStatus = when (pesan.status) {
-                        StatusPesan.TERKIRIM -> "Terkirim"
-                        StatusPesan.DILIHAT -> "Dilihat"
+                        StatusPesan.TERKIRIM -> "✓ Terkirim"
+                        StatusPesan.DILIHAT -> "✓✓ Dibaca"
                     }
 
                     Box(
@@ -448,12 +451,14 @@ private fun RuangBalasAdminScreen(
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = if (pesan.dariAdmin) {
-                                        "Admin • ${pesan.waktu} • $labelStatus"
+                                        "Admin • ${pesan.waktu}  $labelStatus"
                                     } else {
-                                        "${pesan.waktu} • $labelStatus"
+                                        pesan.waktu // pesan masuk tidak pakai ceklis
                                     },
                                     fontSize = 10.sp,
-                                    color = if (pesan.dariAdmin) {
+                                    color = if (pesan.dariAdmin && pesan.status == StatusPesan.DILIHAT) {
+                                        Color(0xFF6EC6FF) // biru kalau sudah dibaca
+                                    } else if (pesan.dariAdmin) {
                                         Color.White.copy(alpha = 0.85f)
                                     } else {
                                         MainCocoaSubtle

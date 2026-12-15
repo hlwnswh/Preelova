@@ -599,27 +599,6 @@ fun LoginScreen(
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
-
-                            OutlinedButton(
-                                onClick = onAppleLoginClick,
-                                enabled = !isLoading,
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, LogSoftLine),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = Color.White,
-                                    contentColor = LogCocoaInk
-                                ),
-                                contentPadding = PaddingValues(vertical = 12.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                AppleMark(tint = LogCocoaInk)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "Apple",
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
                         }
                     }
                 }
