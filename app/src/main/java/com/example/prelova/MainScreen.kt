@@ -362,6 +362,7 @@ fun MainScreen(
         )
     }
 
+    var namaProfil by rememberSaveable { mutableStateOf(namaPengguna) }
     var percakapanTerpilihId by rememberSaveable { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = tabAktif == 3 && (bukaJualBarang || bukaTokoSaya || bukaAdminDashboard)) {
@@ -463,24 +464,9 @@ fun MainScreen(
                 )
 
                 2 -> if (mulaiDariCallCenter) {
-                    ChatScreen(
-                        dariCallCenter = true,
-                        daftarPesan = pesanCallCenter
-                    )
+                    BantuanScreen()
                 } else {
-                    val chatIdAktif = percakapanTerpilihId
-                    if (chatIdAktif != null) {
-                        SellerChatScreen(
-                            percakapanId = chatIdAktif,
-                            onBack = { percakapanTerpilihId = null }
-                        )
-                    } else {
-                        HalamanPesanScreen(
-                            onPilihPercakapan = { dipilihId ->
-                                percakapanTerpilihId = dipilihId
-                            }
-                        )
-                    }
+                    PesanScreen(percakapanTerpilihId) { percakapanTerpilihId = it }
                 }
 
                 3 -> {
@@ -543,7 +529,8 @@ fun MainScreen(
 
                         else -> {
                             ProfilScreen(
-                                nama = namaPengguna,
+                                nama = namaProfil,
+                                onNamaBaru = { namaProfil = it },
                                 email = emailPengguna,
                                 jumlahBarangToko = produkSaya.size,
                                 jumlahMenungguAdmin = jumlahMenungguAdmin,
@@ -559,7 +546,8 @@ fun MainScreen(
 
                 else -> {
                     ProfilScreen(
-                        nama = namaPengguna,
+                        nama = namaProfil,
+                        onNamaBaru = { namaProfil = it },
                         email = emailPengguna,
                         jumlahBarangToko = produkSaya.size,
                         jumlahMenungguAdmin = jumlahMenungguAdmin,
@@ -1351,6 +1339,7 @@ internal fun ChatScreen(
 @Composable
 private fun ProfilScreen(
     nama: String,
+    onNamaBaru: (String) -> Unit,
     email: String,
     jumlahBarangToko: Int,
     jumlahMenungguAdmin: Int,
@@ -1397,6 +1386,7 @@ private fun ProfilScreen(
             color = MainCocoaInk
         )
         Text(text = email, fontSize = 13.sp, color = MainCocoaSubtle)
+        TombolEditProfil(nama, onNamaBaru)
 
         Spacer(modifier = Modifier.height(28.dp))
 

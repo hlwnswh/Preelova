@@ -9,7 +9,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 object RetrofitClient {
 
     // Untuk pengujian melalui HP fisik yang satu jaringan Wi-Fi.
-    private const val BASE_URL =
+    const val BASE_URL =
         "http://192.168.1.4/preelova_api/"
 
     // Jika menggunakan emulator, ganti dengan:

@@ -1,5 +1,12 @@
 package com.example.prelova
 
+import android.widget.Toast
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.example.prelova.data.remote.MulaiChat
+import com.example.prelova.data.remote.chatApi
+import com.example.prelova.data.session.ApiSessionStore
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,6 +39,8 @@ internal fun ProdukDetailScreen(
     onKembali: () -> Unit,
     onChatPenjual: (String) -> Unit
 ) {
+    val scopeChat = rememberCoroutineScope()
+    val konteksChat = LocalContext.current
     val bisaChat = produk.status == StatusProduk.DISETUJUI
 
     Column(
@@ -199,12 +208,15 @@ internal fun ProdukDetailScreen(
                     .clip(RoundedCornerShape(18.dp))
                     .background(MainAccentMain.copy(alpha = if (bisaChat) 1f else 0.35f))
                     .clickable(enabled = bisaChat) {
-                        val percakapan = ChatStore.bukaAtauBuatPercakapan(
-                            namaPenjual = produk.namaPenjual,
-                            namaProduk = produk.judul,
-                            hargaProduk = produk.harga
-                        )
-                        onChatPenjual(percakapan.id)
+                        scopeChat.launch {
+                            try {
+                                val auth = "Bearer " + ApiSessionStore(konteksChat).ambilToken().orEmpty()
+                                val idProduk = produk.id.toInt()
+                                chatApi.mulai(auth, MulaiChat(idProduk)).data?.let { onChatPenjual(it.idChat.toString()) }
+                            } catch (e: Exception) {
+                                Toast.makeText(konteksChat, "Gagal membuka chat", Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     },
                 contentAlignment = Alignment.Center
             ) {
