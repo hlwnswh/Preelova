@@ -136,6 +136,9 @@ private val kategoriCadangan = listOf("Semua", "Fashion", "Elektronik", "Buku", 
 internal object ProdukStore {
     val daftar = mutableStateListOf<Produk>()
 
+    /** id produk yang difavoritkan user yang sedang login (dari tabel favorites di server) */
+    val favoritIds = mutableStateListOf<String>()
+
     private var repoCache: ProductRepository? = null
 
     private fun repo(context: Context): ProductRepository =
@@ -189,12 +192,36 @@ internal object ProdukStore {
                 .onFailure { error = it.message }
         }
 
+        // Favorit milik user (kalau gagal, daftar lama dipertahankan)
+        if (emailSaya.isNotBlank()) {
+            r.favoritku().onSuccess { ids ->
+                favoritIds.clear()
+                favoritIds.addAll(ids.map { it.toString() })
+            }
+        }
+
         // Kalau gagal total, pertahankan data lama supaya layar tidak tiba-tiba kosong
         if (error == null || peta.isNotEmpty()) {
             val terurut = peta.values.sortedByDescending { it.id.toLongOrNull() ?: 0L }
             daftar.clear()
             daftar.addAll(terurut)
         }
+        return error
+    }
+
+    /** Tambah / hapus favorit di server. Null = berhasil. */
+    suspend fun ubahFavorit(context: Context, id: String): String? {
+        val idAngka = id.toIntOrNull() ?: return "Produk tidak valid."
+        var error: String? = null
+        repo(context).ubahFavorit(idAngka)
+            .onSuccess { hasil ->
+                if (hasil.favorit) {
+                    if (id !in favoritIds) favoritIds.add(id)
+                } else {
+                    favoritIds.remove(id)
+                }
+            }
+            .onFailure { error = it.message ?: "Gagal memperbarui favorit." }
         return error
     }
 
@@ -398,6 +425,12 @@ fun MainScreen(
                 ProdukDetailScreen(
                     produk = produkDetail,
                     adalahPemilik = produkDetail.emailPenjual == emailSaya,
+                    favorit = produkDetail.id in ProdukStore.favoritIds,
+                    onToggleFavorit = {
+                        scope.launch {
+                            ProdukStore.ubahFavorit(context, produkDetail.id)?.let { beriTahu(it) }
+                        }
+                    },
                     onKembali = { produkDetailId = null },
                     onChatPenjual = { chatId ->
                         produkDetailId = null
@@ -413,6 +446,13 @@ fun MainScreen(
                 0 -> BerandaScreen(
                     namaPengguna = namaPengguna,
                     daftarProduk = daftarProduk,
+                    favoritIds = ProdukStore.favoritIds,
+                    onToggleFavorit = { id ->
+                        scope.launch {
+                            ProdukStore.ubahFavorit(context, id)?.let { beriTahu(it) }
+                        }
+                    },
+                    emailSaya = emailSaya,
                     onProdukClick = { produkDetailId = it },
                     onJualCepatClick = {
                         bukaJualBarang = true
@@ -804,10 +844,14 @@ internal fun KolomCari(
 private fun BerandaScreen(
     namaPengguna: String,
     daftarProduk: List<Produk>,
+    favoritIds: List<String>,
+    onToggleFavorit: (String) -> Unit,
+    emailSaya: String,
     onProdukClick: (String) -> Unit,
     onJualCepatClick: () -> Unit
 ) {
     var cari by rememberSaveable { mutableStateOf("") }
+    var hanyaFavorit by rememberSaveable { mutableStateOf(false) }
     var kategoriAktif by rememberSaveable { mutableStateOf("Semua") }
 
     // Ambil kategori dari API; pakai daftar cadangan kalau gagal
@@ -827,6 +871,7 @@ private fun BerandaScreen(
 
     val hasil = daftarProduk.filter {
         it.status == StatusProduk.DISETUJUI &&
+                (!hanyaFavorit || it.id in favoritIds) &&
                 (kategoriAktif == "Semua" || it.kategori == kategoriAktif) &&
                 it.judul.contains(cari.trim(), ignoreCase = true)
     }
@@ -896,6 +941,13 @@ private fun BerandaScreen(
 
         item(span = { GridItemSpan(maxLineSpan) }) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    KategoriChip(
+                        label = "Favorit",
+                        aktif = hanyaFavorit,
+                        onClick = { hanyaFavorit = !hanyaFavorit }
+                    )
+                }
                 items(daftarKategori) { kategori ->
                     KategoriChip(
                         label = kategori,
@@ -932,7 +984,7 @@ private fun BerandaScreen(
         if (hasil.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    text = "Belum ada barang yang cocok",
+                    text = if (hanyaFavorit) "Belum ada barang favorit" else "Belum ada barang yang cocok",
                     color = MainCocoaSubtle,
                     fontSize = 13.5.sp,
                     textAlign = TextAlign.Center,
@@ -946,6 +998,8 @@ private fun BerandaScreen(
         items(hasil, key = { it.id }) { produk ->
             KartuProduk(
                 produk = produk,
+                favorit = produk.id in favoritIds,
+                onFavoritClick = { onToggleFavorit(produk.id) },
                 onClick = { onProdukClick(produk.id) }
             )
         }
@@ -1017,8 +1071,51 @@ private fun KategoriChip(label: String, aktif: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Tombol hati bulat: merah = sudah favorit, abu-abu = belum. */
 @Composable
-private fun KartuProduk(produk: Produk, onClick: () -> Unit) {
+internal fun TombolFavorit(aktif: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.92f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(20.dp)) {
+            val k = size.minDimension / 24f
+            val hati = Path().apply {
+                moveTo(12f * k, 20.5f * k)
+                cubicTo(6f * k, 16f * k, 3f * k, 12.5f * k, 3f * k, 8.5f * k)
+                cubicTo(3f * k, 5.8f * k, 5f * k, 4f * k, 7.4f * k, 4f * k)
+                cubicTo(9.4f * k, 4f * k, 11f * k, 5.1f * k, 12f * k, 6.8f * k)
+                cubicTo(13f * k, 5.1f * k, 14.6f * k, 4f * k, 16.6f * k, 4f * k)
+                cubicTo(19f * k, 4f * k, 21f * k, 5.8f * k, 21f * k, 8.5f * k)
+                cubicTo(21f * k, 12.5f * k, 18f * k, 16f * k, 12f * k, 20.5f * k)
+                close()
+            }
+            if (aktif) {
+                // Favorit: hati merah penuh
+                drawPath(hati, MainError)
+            } else {
+                // Belum favorit: hanya garis tepi abu-abu
+                drawPath(
+                    hati,
+                    MainCocoaSubtle,
+                    style = Stroke(width = 1.8f * k, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun KartuProduk(
+    produk: Produk,
+    favorit: Boolean,
+    onFavoritClick: () -> Unit,
+    onClick: () -> Unit
+) {
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MainCardBg),
@@ -1029,13 +1126,22 @@ private fun KartuProduk(produk: Produk, onClick: () -> Unit) {
             .clickable(onClick = onClick)
     ) {
         Column {
-            FotoBarangPreview(
-                fotoUri = produk.fotoUri,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(145.dp)
-                    .background(MainSand)
-            )
+            Box {
+                FotoBarangPreview(
+                    fotoUri = produk.fotoUri,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(145.dp)
+                        .background(MainSand)
+                )
+                TombolFavorit(
+                    aktif = favorit,
+                    onClick = onFavoritClick,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                )
+            }
             Column(modifier = Modifier.padding(12.dp)) {
                 Text(
                     text = produk.judul,

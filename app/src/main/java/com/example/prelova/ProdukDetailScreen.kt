@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.sp
 internal fun ProdukDetailScreen(
     produk: Produk,
     adalahPemilik: Boolean,
+    favorit: Boolean,
+    onToggleFavorit: () -> Unit,
     onKembali: () -> Unit,
     onChatPenjual: (String) -> Unit
 ) {
@@ -62,8 +64,10 @@ internal fun ProdukDetailScreen(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
                 fontFamily = FontFamily.Serif,
-                color = MainCocoaInk
+                color = MainCocoaInk,
+                modifier = Modifier.weight(1f)
             )
+            TombolFavorit(aktif = favorit, onClick = onToggleFavorit)
         }
 
         Column(

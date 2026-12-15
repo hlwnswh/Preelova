@@ -36,6 +36,12 @@ data class ProductIdRequest(
     val idProduct: Int
 )
 
+data class FavoriteResult(
+    @SerializedName("id_product")
+    val idProduct: Int,
+    val favorit: Boolean
+)
+
 data class StatusRequest(
     @SerializedName("id_product")
     val idProduct: Int,

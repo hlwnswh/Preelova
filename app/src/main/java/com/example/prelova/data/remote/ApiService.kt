@@ -7,6 +7,7 @@ import com.example.prelova.data.model.VerifyOtpRequest
 import com.example.prelova.data.model.ResendOtpRequest
 import com.example.prelova.data.model.ApiResponse
 import com.example.prelova.data.model.ProductDto
+import com.example.prelova.data.model.FavoriteResult
 import com.example.prelova.data.model.ProductIdRequest
 import com.example.prelova.data.model.ReviewRequest
 import com.example.prelova.data.model.StatusRequest
@@ -80,6 +81,19 @@ interface ApiService {
         @Header("Authorization") auth: String,
         @Body request: ProductIdRequest
     ): Response<ApiResponse<Any>>
+
+    // ---------- Favorit ----------
+
+    @GET("api/favorites/list.php")
+    suspend fun getFavorites(
+        @Header("Authorization") auth: String
+    ): Response<ApiResponse<List<Int>>>
+
+    @POST("api/favorites/toggle.php")
+    suspend fun toggleFavorite(
+        @Header("Authorization") auth: String,
+        @Body request: ProductIdRequest
+    ): Response<ApiResponse<FavoriteResult>>
 
     // ---------- Admin ----------
 
