@@ -44,3 +44,5 @@ Thumbs.db
 # Foto produk yang diupload
 uploads/products/*
 !uploads/products/.gitkeep
+database/dummy.local.sql
+database/teman3.sql

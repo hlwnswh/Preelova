@@ -44,9 +44,9 @@ private suspend fun <T> aman(blok: suspend () -> T): T? = try {
 
 /** Ambil data berulang tiap 3 detik selama layar terbuka. */
 @Composable
-private fun <T> pantau(kunci: Any?, ambil: suspend () -> List<T>?): List<T> {
+private fun <T> pantau(kunci: Any?, segar: Int = 0, ambil: suspend () -> List<T>?): List<T> {
     var data by remember(kunci) { mutableStateOf<List<T>>(emptyList()) }
-    LaunchedEffect(kunci) {
+    LaunchedEffect(kunci, segar) {
         while (true) {
             aman { ambil() }?.let { data = it }
             delay(3000)
@@ -68,6 +68,7 @@ private fun RuangChat(
     error: String? = null,
     bantuan: Boolean = false,
     pakaiStatus: Boolean = false,
+    subjudul: String? = null,
     kirim: suspend (String) -> Unit
 ) {
     var teks by remember { mutableStateOf("") }
@@ -101,7 +102,8 @@ private fun RuangChat(
             if (onKembali != null) TextButton(onClick = onKembali) { Text("‹", color = Color.White, fontSize = 26.sp) }
             Column {
                 Text(judul, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                if (bantuan) Text("Bantuan akun, barang, dan transaksi COD", color = Garis, fontSize = 12.sp)
+                if (bantuan) Text("Bantuan akun, barang, dan transaksi", color = Garis, fontSize = 12.sp)
+                else if (!subjudul.isNullOrBlank()) Text(subjudul, color = Garis, fontSize = 12.sp, maxLines = 1)
             }
         }
         if (error != null) Text(
@@ -114,7 +116,7 @@ private fun RuangChat(
                     Text("👋 Halo, ada yang bisa dibantu?", color = Coklat, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text("Pilih pertanyaan atau tulis pesanmu sendiri.", color = Color.Gray, fontSize = 13.sp)
                     Spacer(Modifier.height(12.dp))
-                    listOf("Cara jual barang?", "Barang saya belum disetujui", "Cara transaksi COD?").forEach {
+                    listOf("Cara jual barang?", "Barang saya belum disetujui", "Cara bertransaksi?").forEach {
                         OutlinedButton(onClick = { kirimkan(it, false) }, enabled = !mengirim) { Text(it, color = Coklat) }
                     }
                 }
@@ -249,10 +251,18 @@ fun PesanScreen(idAktif: String?, onPilih: (String?) -> Unit) {
             }
         }
     } else {
-        val pesan = pantau(id) { chatApi.pesan(auth, id).data }
-        val judul = daftar.find { it.idChat == id }?.lawan ?: "Chat"
-        RuangChat(judul, pesan, { it.dariSaya == 1 }, { onPilih(null) }) {
+        var segar by remember(id) { mutableStateOf(0) }
+        val pesan = pantau(id, segar) { chatApi.pesan(auth, id).data }
+        val chatAktif = daftar.find { it.idChat == id }
+        val judul = chatAktif?.lawan ?: "Chat"
+
+        RuangChat(
+            judul, pesan, { it.dariSaya == 1 }, { onPilih(null) },
+            subjudul = chatAktif?.namaBarang,
+            pakaiStatus = true
+        ) {
             chatApi.kirim(auth, KirimPesan(id, it))
+            segar++
         }
     }
 }
