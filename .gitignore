@@ -46,3 +46,5 @@ uploads/products/*
 !uploads/products/.gitkeep
 database/dummy.local.sql
 database/teman3.sql
+
+uploads/profile/

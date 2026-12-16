@@ -1,13 +1,15 @@
 <?php
 require_once __DIR__ . "/../../helpers/auth.php";
 require_once __DIR__ . "/../../helpers/product.php";
+require_once __DIR__ . "/_peserta.php";
 requireMethod("POST");
-$u = authenticateUser();
+$me = (int) authenticateUser()["id_user"];
 $in = getJsonInput();
-$admin = $u["role"] === "admin" ? 1 : 0;
-$id = $admin ? (int) ($in["id_user"] ?? 0) : (int) $u["id_user"];
+$idChat = (int) ($in["id_chat"] ?? 0);
 $teks = trim($in["isi_pesan"] ?? "");
-if ($id <= 0 || $teks === "" || panjangTeks($teks) > 2000) response(false, "Data tidak valid.", null, 400);
-$s = $conn->prepare("INSERT INTO support_messages (id_user, dari_admin, isi_pesan) VALUES (?, ?, ?)");
-$s->bind_param("iis", $id, $admin, $teks); $s->execute();
+if ($idChat <= 0 || $teks === "" || panjangTeks($teks) > 2000) response(false, "Data tidak valid.", null, 400);
+wajibPeserta($conn, $idChat, $me);
+$s = $conn->prepare("INSERT INTO messages (id_chat, id_sender, isi_pesan) VALUES (?, ?, ?)");
+$s->bind_param("iis", $idChat, $me, $teks);
+$s->execute();
 response(true, "Terkirim.", null, 201);

@@ -565,12 +565,19 @@ private fun BottomBarMelayang(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val belumDibaca = pesanBelumDibaca()
                 daftarTab.forEachIndexed { index, tab ->
-                    NavItem(
-                        tab = tab,
-                        selected = tabTerpilih == index,
-                        onClick = { onTabClick(index) }
-                    )
+                    Box {
+                        NavItem(
+                            tab = tab,
+                            selected = tabTerpilih == index,
+                            onClick = { onTabClick(index) }
+                        )
+                        // Indeks 2 = tab Chat
+                        if (index == 2 && belumDibaca > 0) {
+                            AngkaNotif(belumDibaca, Modifier.align(Alignment.TopEnd))
+                        }
+                    }
                 }
             }
         }
@@ -1169,21 +1176,7 @@ private fun ProfilScreen(
     ) {
         Spacer(modifier = Modifier.height(36.dp))
 
-        Box(
-            modifier = Modifier
-                .size(88.dp)
-                .clip(CircleShape)
-                .background(GradasiMahogany),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = inisial,
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Serif,
-                color = Color.White
-            )
-        }
+        FotoProfil(inisial)
 
         Spacer(modifier = Modifier.height(14.dp))
         Text(

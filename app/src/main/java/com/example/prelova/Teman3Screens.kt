@@ -1,6 +1,18 @@
 package com.example.prelova
 
 import android.widget.Toast
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
@@ -56,6 +68,7 @@ private fun <T> pantau(kunci: Any?, segar: Int = 0, ambil: suspend () -> List<T>
 }
 
 private val Coklat = Color(0xFF3E241C)
+private var fotoPath by mutableStateOf<String?>(null)
 private val Krem = Color(0xFFF8F2E9)
 private val Garis = Color(0xFFE5D8C8)
 
@@ -245,6 +258,7 @@ fun PesanScreen(idAktif: String?, onPilih: (String?) -> Unit) {
                     ListItem(
                         headlineContent = { Text("${c.lawan} • ${c.namaBarang}") },
                         supportingContent = { Text(c.pesanTerakhir ?: "Belum ada pesan", maxLines = 1) },
+                        trailingContent = { if (c.belumDibaca > 0) AngkaNotif(c.belumDibaca) },
                         modifier = Modifier.clickable { onPilih(c.idChat.toString()) }
                     )
                 }
@@ -279,7 +293,13 @@ fun TombolEditProfil(nama: String, onTersimpan: (String) -> Unit) {
     if (buka) AlertDialog(
         onDismissRequest = { buka = false },
         title = { Text("Edit Profil") },
-        text = { OutlinedTextField(isi, { isi = it.take(50) }, label = { Text("Nama") }, singleLine = true) },
+        text = {
+            Column {
+                AturFoto(nama.trim().take(1).uppercase())
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(isi, { isi = it.take(50) }, label = { Text("Nama") }, singleLine = true)
+            }
+        },
         confirmButton = {
             TextButton(enabled = isi.isNotBlank(), onClick = {
                 scope.launch {
@@ -292,4 +312,100 @@ fun TombolEditProfil(nama: String, onTersimpan: (String) -> Unit) {
         },
         dismissButton = { TextButton(onClick = { buka = false }) { Text("Batal") } }
     )
+}
+
+/** Kecilkan foto (maks. sekitar 1000 px) lalu jadikan JPEG. */
+private fun siapkanFoto(context: android.content.Context, uri: Uri): MultipartBody.Part {
+    val bitmap = if (Build.VERSION.SDK_INT >= 28) {
+        // ImageDecoder ikut membaca rotasi foto kamera
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            decoder.setTargetSampleSize(maxOf(1, maxOf(info.size.width, info.size.height) / 1000))
+        }
+    } else {
+        context.contentResolver.openInputStream(uri)!!.use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = 4 })!!
+        }
+    }
+    val keluaran = java.io.ByteArrayOutputStream()
+    bitmap.compress(Bitmap.CompressFormat.JPEG, 85, keluaran)
+    val isi = keluaran.toByteArray().toRequestBody("image/jpeg".toMediaType())
+    return MultipartBody.Part.createFormData("foto", "profil.jpg", isi)
+}
+
+/** Foto profil di halaman Profil (hanya tampilan, diubah lewat Edit Profil). */
+@Composable
+fun FotoProfil(inisial: String) {
+    val auth = token()
+    LaunchedEffect(auth) {
+        fotoPath = null
+        fotoPath = aman { chatApi.fotoProfil(auth).data?.path }
+    }
+    BulatanFoto(inisial)
+}
+
+@Composable
+private fun BulatanFoto(inisial: String) {
+    Box(
+        Modifier.size(88.dp).clip(CircleShape).background(Coklat),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(inisial, color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+        if (fotoPath != null) FotoBarangPreview(RetrofitClient.BASE_URL + fotoPath, Modifier.fillMaxSize())
+    }
+}
+
+/** Tombol tambah / ganti / hapus foto di dalam dialog Edit Profil. */
+@Composable
+private fun AturFoto(inisial: String) {
+    val auth = token()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var sibuk by remember { mutableStateOf(false) }
+
+    val pilih = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch {
+            sibuk = true
+            val baru = aman {
+                val foto = withContext(Dispatchers.IO) { siapkanFoto(context, uri) }
+                chatApi.unggahFoto(auth, foto).data?.path
+            }
+            if (baru != null) fotoPath = baru
+            else Toast.makeText(context, "Gagal mengunggah foto", Toast.LENGTH_SHORT).show()
+            sibuk = false
+        }
+    }
+
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        BulatanFoto(inisial)
+        Row {
+            TextButton(enabled = !sibuk, onClick = { pilih.launch("image/*") }) {
+                Text(if (fotoPath == null) "Tambah Foto" else "Ganti Foto")
+            }
+            if (fotoPath != null) TextButton(enabled = !sibuk, onClick = {
+                scope.launch {
+                    sibuk = true
+                    if (aman { chatApi.hapusFoto(auth) } != null) fotoPath = null
+                    else Toast.makeText(context, "Gagal menghapus foto", Toast.LENGTH_SHORT).show()
+                    sibuk = false
+                }
+            }) { Text("Hapus Foto", color = Color(0xFFB3261E)) }
+        }
+        if (sibuk) CircularProgressIndicator(Modifier.size(24.dp), color = Coklat)
+    }
+}
+
+/** Jumlah akun yang pesannya belum dibaca, dicek tiap 3 detik. */
+@Composable
+fun pesanBelumDibaca(): Int {
+    val auth = token()
+    return pantau(auth) { chatApi.daftar(auth).data }.filter { it.belumDibaca > 0 }.distinctBy { it.idLawan }.size
+}
+
+/** Bulatan merah berisi angka. */
+@Composable
+fun AngkaNotif(jumlah: Int, modifier: Modifier = Modifier) {
+    Badge(modifier, containerColor = Color(0xFFD32F2F), contentColor = Color.White) {
+        Text(if (jumlah > 99) "99+" else jumlah.toString())
+    }
 }

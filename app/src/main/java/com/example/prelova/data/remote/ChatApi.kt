@@ -11,8 +11,10 @@ data class ChatDto(
     @SerializedName("nama_barang") val namaBarang: String,
     val harga: Double,
     val lawan: String,
+    @SerializedName("id_lawan") val idLawan: Int = 0,
     @SerializedName("pesan_terakhir") val pesanTerakhir: String?,
-    val waktu: String?
+    val waktu: String?,
+    @SerializedName("belum_dibaca") val belumDibaca: Int = 0
 )
 data class PesanDto(
     @SerializedName("id_message") val id: Int,
@@ -34,8 +36,17 @@ data class MulaiChat(@SerializedName("id_product") val idProduct: Int)
 data class KirimPesan(@SerializedName("id_chat") val idChat: Int, @SerializedName("isi_pesan") val teks: String)
 data class KirimBantuan(@SerializedName("isi_pesan") val teks: String, @SerializedName("id_user") val idUser: Int? = null)
 data class UbahProfil(val username: String)
+data class FotoProfilDto(@SerializedName("foto_profil") val path: String?)
 
 interface ChatApi {
+    @GET("api/profile/foto.php")
+    suspend fun fotoProfil(@Header("Authorization") auth: String): ApiResponse<FotoProfilDto>
+    @DELETE("api/profile/foto.php")
+    suspend fun hapusFoto(@Header("Authorization") auth: String): ApiResponse<FotoProfilDto>
+    @Multipart
+    @POST("api/profile/foto.php")
+    suspend fun unggahFoto(@Header("Authorization") auth: String, @Part foto: okhttp3.MultipartBody.Part): ApiResponse<FotoProfilDto>
+
     @POST("api/chat/start.php")
     suspend fun mulai(@Header("Authorization") auth: String, @Body b: MulaiChat): ApiResponse<IdChat>
     @GET("api/chat/list.php")
