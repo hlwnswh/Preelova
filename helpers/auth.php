@@ -1,7 +1,7 @@
 
 <?php
 
-require_once __DIR__ . "/../config/database.php";
+require_once __DIR__ . "/../config/db_config.php";
 require_once __DIR__ . "/response.php";
 
 function authenticateUser() {
@@ -57,12 +57,11 @@ function authenticateUser() {
     return $user;
 }
 
-// Hanya untuk akun dengan role admin
 function requireAdmin() {
     $user = authenticateUser();
 
-    if (($user["role"] ?? "") !== "admin") {
-        response(false, "Akses ditolak. Khusus admin.", null, 403);
+    if (strtolower((string) ($user["role"] ?? "")) !== "admin") {
+        response(false, "Akses khusus admin.", null, 403);
     }
 
     return $user;

@@ -4,8 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,12 +33,8 @@ import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -56,15 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
@@ -167,112 +154,18 @@ private fun MessageBanner(text: String, color: Color) {
 }
 
 @Composable
-private fun GoogleMark(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(18.dp)) {
-        val stroke = size.minDimension * 0.18f
-        val inset = stroke / 2f
-        val arcSize = Size(size.width - stroke, size.height - stroke)
-        val topLeft = Offset(inset, inset)
-
-        drawArc(
-            color = Color(0xFF4285F4),
-            startAngle = -35f,
-            sweepAngle = 95f,
-            useCenter = false,
-            topLeft = topLeft,
-            size = arcSize,
-            style = Stroke(width = stroke, cap = StrokeCap.Butt)
-        )
-        drawArc(
-            color = Color(0xFF34A853),
-            startAngle = 60f,
-            sweepAngle = 80f,
-            useCenter = false,
-            topLeft = topLeft,
-            size = arcSize,
-            style = Stroke(width = stroke, cap = StrokeCap.Butt)
-        )
-        drawArc(
-            color = Color(0xFFFBBC05),
-            startAngle = 140f,
-            sweepAngle = 70f,
-            useCenter = false,
-            topLeft = topLeft,
-            size = arcSize,
-            style = Stroke(width = stroke, cap = StrokeCap.Butt)
-        )
-        drawArc(
-            color = Color(0xFFEA4335),
-            startAngle = 210f,
-            sweepAngle = 115f,
-            useCenter = false,
-            topLeft = topLeft,
-            size = arcSize,
-            style = Stroke(width = stroke, cap = StrokeCap.Butt)
-        )
-        drawLine(
-            color = Color(0xFF4285F4),
-            start = Offset(size.width * 0.52f, size.height * 0.5f),
-            end = Offset(size.width - inset, size.height * 0.5f),
-            strokeWidth = stroke,
-            cap = StrokeCap.Butt
-        )
-    }
-}
-
-@Composable
-private fun AppleMark(modifier: Modifier = Modifier, tint: Color = LogCocoaInk) {
-    Canvas(modifier = modifier.size(18.dp)) {
-        val w = size.width
-        val h = size.height
-
-        val body = Path().apply {
-            moveTo(w * 0.50f, h * 0.30f)
-            cubicTo(w * 0.38f, h * 0.20f, w * 0.16f, h * 0.28f, w * 0.18f, h * 0.54f)
-            cubicTo(w * 0.20f, h * 0.76f, w * 0.34f, h * 0.92f, w * 0.44f, h * 0.90f)
-            cubicTo(w * 0.48f, h * 0.89f, w * 0.49f, h * 0.86f, w * 0.50f, h * 0.86f)
-            cubicTo(w * 0.51f, h * 0.86f, w * 0.52f, h * 0.89f, w * 0.56f, h * 0.90f)
-            cubicTo(w * 0.66f, h * 0.92f, w * 0.80f, h * 0.76f, w * 0.82f, h * 0.56f)
-            cubicTo(w * 0.71f, h * 0.52f, w * 0.69f, h * 0.36f, w * 0.79f, h * 0.31f)
-            cubicTo(w * 0.72f, h * 0.22f, w * 0.58f, h * 0.23f, w * 0.50f, h * 0.30f)
-            close()
-        }
-        drawPath(path = body, color = tint, style = Fill)
-
-        val leaf = Path().apply {
-            moveTo(w * 0.52f, h * 0.21f)
-            cubicTo(w * 0.53f, h * 0.09f, w * 0.64f, h * 0.05f, w * 0.68f, h * 0.06f)
-            cubicTo(w * 0.69f, h * 0.15f, w * 0.60f, h * 0.22f, w * 0.52f, h * 0.21f)
-            close()
-        }
-        drawPath(path = leaf, color = tint, style = Fill)
-
-        drawRoundRect(
-            color = tint,
-            topLeft = Offset(w * 0.46f, h * 0.18f),
-            size = Size(w * 0.08f, h * 0.12f),
-            cornerRadius = CornerRadius(w * 0.04f, w * 0.04f),
-            style = Fill
-        )
-    }
-}
-
-@Composable
 fun LoginScreen(
     isLoading: Boolean = false,
     errorMessage: String? = null,
     infoMessage: String? = null,
     emailAwal: String = "",
-    onLoginClick: (email: String, password: String, rememberMe: Boolean) -> Unit = { _, _, _ -> },
-    onGoogleLoginClick: () -> Unit = {},
-    onAppleLoginClick: () -> Unit = {},
+    onLoginClick: (email: String, password: String) -> Unit = { _, _ -> },
     onRegisterClick: () -> Unit = {},
     onForgotPasswordClick: () -> Unit = {}
 ) {
     var email by remember { mutableStateOf(emailAwal) }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
-    var rememberMe by remember { mutableStateOf(false) }
     var emailError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
     var visible by remember { mutableStateOf(false) }
@@ -295,7 +188,7 @@ fun LoginScreen(
         }
         passwordError = when {
             password.isBlank() -> "Password tidak boleh kosong"
-            password.length < 6 -> "Password minimal 6 karakter"
+            password.length < 8 -> "Password minimal 8 karakter"
             else -> null
         }
         return emailError == null && passwordError == null
@@ -304,7 +197,7 @@ fun LoginScreen(
     fun kirim() {
         focusManager.clearFocus()
         if (validasi()) {
-            onLoginClick(email.trim(), password, rememberMe)
+            onLoginClick(email.trim(), password)
         }
     }
 
@@ -466,33 +359,8 @@ fun LoginScreen(
                                 .fillMaxWidth()
                                 .padding(top = 2.dp, bottom = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.End
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable { rememberMe = !rememberMe }
-                                    .padding(end = 6.dp)
-                            ) {
-                                Checkbox(
-                                    checked = rememberMe,
-                                    onCheckedChange = { rememberMe = it },
-                                    colors = CheckboxDefaults.colors(
-                                        checkedColor = LogAccentMain,
-                                        uncheckedColor = LogCocoaSubtle,
-                                        checkmarkColor = Color.White
-                                    ),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "Ingat saya",
-                                    fontSize = 12.5.sp,
-                                    color = LogCocoaInk
-                                )
-                            }
-
                             Text(
                                 text = "Lupa password?",
                                 fontSize = 12.5.sp,
@@ -553,53 +421,6 @@ fun LoginScreen(
                             }
                         }
 
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            HorizontalDivider(
-                                modifier = Modifier.weight(1f),
-                                color = LogSoftLine
-                            )
-                            Text(
-                                text = "atau masuk dengan",
-                                fontSize = 12.sp,
-                                color = LogCocoaSubtle,
-                                modifier = Modifier.padding(horizontal = 12.dp)
-                            )
-                            HorizontalDivider(
-                                modifier = Modifier.weight(1f),
-                                color = LogSoftLine
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = onGoogleLoginClick,
-                                enabled = !isLoading,
-                                shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, LogSoftLine),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = Color.White,
-                                    contentColor = LogCocoaInk
-                                ),
-                                contentPadding = PaddingValues(vertical = 12.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                GoogleMark()
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "Google",
-                                    fontSize = 13.5.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
                     }
                 }
             }

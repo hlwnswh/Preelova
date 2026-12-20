@@ -15,11 +15,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val OtpCream = Color(0xFFF7EEDD)
-private val OtpRose = Color(0xFFC8647B)
-private val OtpDeep = Color(0xFF9E3F57)
-private val OtpInk = Color(0xFF3E2922)
-private val OtpLine = Color(0xFFE3D5C5)
+private val OtpCream = Color(0xFFF9F3EA)
+private val OtpRose = Color(0xFF422922)
+private val OtpDeep = Color(0xFF2B1B17)
+private val OtpInk = Color(0xFF3B241E)
+private val OtpLine = Color(0xFFE5D9CA)
 
 @Composable
 fun OtpVerificationScreen(
@@ -169,3 +169,4 @@ fun OtpVerificationScreen(
         }
     }
 }
+

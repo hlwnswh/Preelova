@@ -1,10 +1,13 @@
-package com.example.prelova.data.remote
+﻿package com.example.prelova.data.remote
 
 import com.example.prelova.data.model.AuthResponse
 import com.example.prelova.data.model.LoginRequest
 import com.example.prelova.data.model.RegisterRequest
 import com.example.prelova.data.model.VerifyOtpRequest
 import com.example.prelova.data.model.ResendOtpRequest
+import com.example.prelova.data.model.ForgotPasswordRequest
+import com.example.prelova.data.model.VerifyResetRequest
+import com.example.prelova.data.model.ResetPasswordRequest
 import com.example.prelova.data.model.ApiResponse
 import com.example.prelova.data.model.ProductDto
 import com.example.prelova.data.model.FavoriteResult
@@ -32,6 +35,16 @@ interface ApiService {
         @Body request: LoginRequest
     ): Response<AuthResponse>
 
+    @GET("api/auth/me.php")
+    suspend fun currentUser(
+        @Header("Authorization") auth: String
+    ): Response<AuthResponse>
+
+    @POST("api/auth/logout.php")
+    suspend fun logout(
+        @Header("Authorization") auth: String
+    ): Response<AuthResponse>
+
     @POST("api/auth/register.php")
     suspend fun register(
         @Body request: RegisterRequest
@@ -47,6 +60,20 @@ interface ApiService {
         @Body request: ResendOtpRequest
     ): Response<AuthResponse>
 
+    @POST("api/auth/forgot_password.php")
+    suspend fun forgotPassword(
+        @Body request: ForgotPasswordRequest
+    ): Response<AuthResponse>
+
+    @POST("api/auth/verify_reset.php")
+    suspend fun verifyResetOtp(
+        @Body request: VerifyResetRequest
+    ): Response<AuthResponse>
+
+    @POST("api/auth/reset_password.php")
+    suspend fun resetPassword(
+        @Body request: ResetPasswordRequest
+    ): Response<AuthResponse>
     // ---------- Produk (publik & penjual) ----------
 
     @GET("api/products/list.php")
@@ -108,3 +135,4 @@ interface ApiService {
         @Body request: ReviewRequest
     ): Response<ApiResponse<Any>>
 }
+

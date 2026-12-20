@@ -3,6 +3,10 @@
 
 require_once __DIR__ . "/../../helpers/auth.php";
 
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    response(false, "Metode request tidak diizinkan.", null, 405);
+}
+
 // Validasi token dan ambil data pengguna
 $user = authenticateUser();
 

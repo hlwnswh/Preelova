@@ -43,6 +43,7 @@ data class AuthData(
     @SerializedName("username")
     val username: String? = null,
     val email: String? = null,
+    val role: String? = null,
     @SerializedName("email_sent")
     val emailSent: Boolean? = null
 )
@@ -58,3 +59,18 @@ data class AuthResponse(
     val user: User?
         get() = data?.user
 }
+
+data class ForgotPasswordRequest(
+    val email: String
+)
+
+data class VerifyResetRequest(
+    val email: String,
+    val otp: String
+)
+
+data class ResetPasswordRequest(
+    val email: String,
+    val otp: String,
+    val password: String
+)

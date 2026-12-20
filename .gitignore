@@ -48,3 +48,12 @@ database/dummy.local.sql
 database/teman3.sql
 
 uploads/profile/
+
+# Konfigurasi rahasia lokal
+**/config/mail.php
+**/config/db_config.php
+
+# File backup sementara
+app/src/main/java/com/example/prelova/OtpVerificationScreen.kt.backup
+
+# File backup sementara
