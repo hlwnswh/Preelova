@@ -234,7 +234,7 @@ fun RegisterScreen(
         }
         passwordError = when {
             password.isBlank() -> "Password tidak boleh kosong"
-            password.length < 6 -> "Password minimal 6 karakter"
+            password.length < 8 -> "Password minimal 8 karakter"
             else -> null
         }
         confirmError = when {

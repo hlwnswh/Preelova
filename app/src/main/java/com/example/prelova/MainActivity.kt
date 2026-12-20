@@ -1,5 +1,4 @@
-
-package com.example.prelova
+﻿package com.example.prelova
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -7,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,8 +40,21 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf("")
                 }
 
+                var resetEmail by rememberSaveable {
+                    mutableStateOf("")
+                }
+
+                var resetOtp by rememberSaveable {
+                    mutableStateOf("")
+                }
+
                 var infoLogin by rememberSaveable {
                     mutableStateOf<String?>(null)
+                }
+
+                LaunchedEffect(Unit) {
+                    layar = "login"
+                    authVm.restoreSession()
                 }
 
                 // Tombol kembali dari halaman Daftar
@@ -50,10 +63,28 @@ class MainActivity : ComponentActivity() {
                     layar = "login"
                 }
 
-                // Tombol kembali dari halaman OTP
+                // Tombol kembali dari halaman OTP registrasi
                 BackHandler(enabled = layar == "otp") {
                     authVm.clearState()
                     layar = "register"
+                }
+
+                // Tombol kembali dari halaman lupa password
+                BackHandler(enabled = layar == "forgot_password") {
+                    authVm.clearState()
+                    layar = "login"
+                }
+
+                // Tombol kembali dari halaman OTP reset password
+                BackHandler(enabled = layar == "reset_otp") {
+                    authVm.clearState()
+                    layar = "forgot_password"
+                }
+
+                // Tombol kembali dari halaman password baru
+                BackHandler(enabled = layar == "new_password") {
+                    authVm.clearState()
+                    layar = "reset_otp"
                 }
 
                 Crossfade(
@@ -85,6 +116,46 @@ class MainActivity : ComponentActivity() {
                             },
                             onBackToRegister = {
                                 layar = "register"
+                            }
+                        )
+
+                        "forgot_password" -> ForgotPasswordRoute(
+                            viewModel = authVm,
+                            onSendSuccess = { email ->
+                                resetEmail = email
+                                resetOtp = ""
+                                layar = "reset_otp"
+                            },
+                            onBackToLogin = {
+                                layar = "login"
+                            }
+                        )
+
+                        "reset_otp" -> ResetOtpRoute(
+                            email = resetEmail,
+                            viewModel = authVm,
+                            onOtpSuccess = { otp ->
+                                resetOtp = otp
+                                layar = "new_password"
+                            },
+                            onBackClick = {
+                                layar = "forgot_password"
+                            }
+                        )
+
+                        "new_password" -> NewPasswordRoute(
+                            email = resetEmail,
+                            otp = resetOtp,
+                            viewModel = authVm,
+                            onResetSuccess = {
+                                emailBaru = resetEmail
+                                infoLogin = "Password berhasil diubah. Silakan login."
+                                resetEmail = ""
+                                resetOtp = ""
+                                layar = "login"
+                            },
+                            onBackClick = {
+                                layar = "reset_otp"
                             }
                         )
 
@@ -130,16 +201,10 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
 
-                            onGoogleLoginClick = {
-                                infoLogin = "Login Google akan dihubungkan dengan autentikasi backend."
-                            },
-
-                            onAppleLoginClick = {
-                                infoLogin = "Login Apple akan tersedia pada tahap berikutnya."
-                            },
-
                             onForgotPasswordClick = {
-                                infoLogin = "Fitur reset password akan dihubungkan ke email."
+                                authVm.clearState()
+                                infoLogin = null
+                                layar = "forgot_password"
                             },
 
                             onGoToRegister = {
@@ -155,3 +220,4 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+

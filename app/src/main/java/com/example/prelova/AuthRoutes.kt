@@ -1,9 +1,12 @@
-
+﻿
 package com.example.prelova
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
@@ -14,8 +17,6 @@ fun LoginRoute(
     interceptLogin: (email: String, password: String) -> Boolean = { _, _ -> false },
     emailAwal: String = "",
     infoMessage: String? = null,
-    onGoogleLoginClick: () -> Unit = {},
-    onAppleLoginClick: () -> Unit = {},
     onForgotPasswordClick: () -> Unit = {},
     viewModel: AuthViewModel = viewModel()
 ) {
@@ -36,13 +37,11 @@ fun LoginRoute(
         errorMessage = state.errorMessage,
         infoMessage = infoMessage,
         emailAwal = emailAwal,
-        onLoginClick = { email, password, _ ->
+        onLoginClick = { email, password ->
             if (!interceptLogin(email, password)) {
                 viewModel.login(email, password)
             }
         },
-        onGoogleLoginClick = onGoogleLoginClick,
-        onAppleLoginClick = onAppleLoginClick,
         onForgotPasswordClick = onForgotPasswordClick,
         onRegisterClick = {
             viewModel.clearState()
@@ -62,7 +61,6 @@ fun RegisterRoute(
     LaunchedEffect(state.registerSuccess) {
         if (state.registerSuccess) {
             val email = state.registeredEmail
-            viewModel.clearState()
             onRegisterSuccess(email)
         }
     }
@@ -113,3 +111,96 @@ fun OtpRoute(
         }
     )
 }
+
+
+@Composable
+fun ForgotPasswordRoute(
+    onSendSuccess: (email: String) -> Unit,
+    onBackToLogin: () -> Unit,
+    viewModel: AuthViewModel = viewModel()
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.forgotPasswordSuccess) {
+        if (state.forgotPasswordSuccess) {
+            val email = state.registeredEmail
+            onSendSuccess(email)
+        }
+    }
+
+    ForgotPasswordScreen(
+        isLoading = state.isLoading,
+        errorMessage = state.errorMessage,
+        onSendClick = { email ->
+            viewModel.forgotPassword(email)
+        },
+        onBackClick = {
+            viewModel.clearState()
+            onBackToLogin()
+        }
+    )
+}
+
+@Composable
+fun ResetOtpRoute(
+    email: String,
+    onOtpSuccess: (String) -> Unit,
+    onBackClick: () -> Unit,
+    viewModel: AuthViewModel = viewModel()
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var enteredOtp by remember { mutableStateOf("") }
+
+    LaunchedEffect(state.resetOtpSuccess) {
+        if (state.resetOtpSuccess) {
+            val verifiedOtp = enteredOtp
+            viewModel.clearState()
+            onOtpSuccess(verifiedOtp)
+        }
+    }
+
+    ResetPasswordOtpScreen(
+        email = email,
+        isLoading = state.isLoading,
+        errorMessage = state.errorMessage,
+        infoMessage = state.infoMessage,
+        onVerifyClick = { otp ->
+            enteredOtp = otp
+            viewModel.verifyResetOtp(email, otp)
+        },
+        onBackClick = {
+            viewModel.clearState()
+            onBackClick()
+        }
+    )
+}
+@Composable
+fun NewPasswordRoute(
+    email: String,
+    otp: String,
+    onResetSuccess: () -> Unit,
+    onBackClick: () -> Unit,
+    viewModel: AuthViewModel = viewModel()
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.resetPasswordSuccess) {
+        if (state.resetPasswordSuccess) {
+            viewModel.clearState()
+            onResetSuccess()
+        }
+    }
+
+    NewPasswordScreen(
+        isLoading = state.isLoading,
+        errorMessage = state.errorMessage,
+        onResetClick = { password ->
+            viewModel.resetPassword(email, otp, password)
+        },
+        onBackClick = {
+            viewModel.clearState()
+            onBackClick()
+        }
+    )
+}
+
