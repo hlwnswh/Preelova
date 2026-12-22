@@ -1,12 +1,11 @@
 package com.example.prelova
 
 import android.widget.Toast
-import androidx.compose.runtime.rememberCoroutineScope
+import android.content.Intent
+import android.net.Uri
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 import androidx.compose.ui.platform.LocalContext
-import com.example.prelova.data.remote.MulaiChat
-import com.example.prelova.data.remote.chatApi
-import com.example.prelova.data.session.ApiSessionStore
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,12 +35,10 @@ internal fun ProdukDetailScreen(
     adalahPemilik: Boolean,
     favorit: Boolean,
     onToggleFavorit: () -> Unit,
-    onKembali: () -> Unit,
-    onChatPenjual: (String) -> Unit
+    onKembali: () -> Unit
 ) {
-    val scopeChat = rememberCoroutineScope()
-    val konteksChat = LocalContext.current
-    val bisaChat = produk.status == StatusProduk.DISETUJUI
+val konteksChat = LocalContext.current
+    val bisaChat = produk.status != StatusProduk.TERJUAL
 
     Column(
         modifier = Modifier
@@ -198,7 +195,7 @@ internal fun ProdukDetailScreen(
             }
         }
 
-        // Tombol chat: disembunyikan kalau barang milik sendiri
+        // Tombol WhatsApp: disembunyikan kalau barang milik sendiri
         if (!adalahPemilik) {
             Box(
                 modifier = Modifier
@@ -208,13 +205,33 @@ internal fun ProdukDetailScreen(
                     .clip(RoundedCornerShape(18.dp))
                     .background(MainAccentMain.copy(alpha = if (bisaChat) 1f else 0.35f))
                     .clickable(enabled = bisaChat) {
-                        scopeChat.launch {
+                        val nomorMentah = produk.whatsappPenjual.orEmpty().filter { it.isDigit() }
+                        val nomor = when {
+                            nomorMentah.startsWith("0") -> "62" + nomorMentah.drop(1)
+                            nomorMentah.startsWith("8") -> "62" + nomorMentah
+                            else -> nomorMentah
+                        }
+                        if (nomor.isBlank() || !nomor.startsWith("62") || nomor.length !in 11..15) {
+                            Toast.makeText(
+                                konteksChat,
+                                "Penjual belum menambahkan nomor WhatsApp.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            val pesan = "Halo, saya tertarik dengan produk ${produk.judul} di Preelova."
+                            val encoded = URLEncoder.encode(pesan, StandardCharsets.UTF_8.toString())
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://wa.me/$nomor?text=$encoded")
+                            )
                             try {
-                                val auth = "Bearer " + ApiSessionStore(konteksChat).ambilToken().orEmpty()
-                                val idProduk = produk.id.toInt()
-                                chatApi.mulai(auth, MulaiChat(idProduk)).data?.let { onChatPenjual(it.idChat.toString()) }
+                                konteksChat.startActivity(intent)
                             } catch (e: Exception) {
-                                Toast.makeText(konteksChat, "Gagal membuka chat", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    konteksChat,
+                                    "Tidak dapat membuka WhatsApp.",
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         }
                     },
@@ -224,7 +241,7 @@ internal fun ProdukDetailScreen(
                     IkonGaris(Ikon.Chat, Color.White, ukuran = 19.dp)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = if (produk.status == StatusProduk.TERJUAL) "Barang sudah terjual" else "Chat Penjual",
+                        text = if (produk.status == StatusProduk.TERJUAL) "Barang sudah terjual" else "Hubungi via WhatsApp",
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,

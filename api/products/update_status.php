@@ -16,7 +16,7 @@ if ($idProduct <= 0 || $statusBaru !== "sold") {
     response(false, "Data tidak valid.", null, 400);
 }
 
-$stmt = $conn->prepare("SELECT id_user, status FROM products WHERE id_product = ? LIMIT 1");
+$stmt = $conn->prepare("SELECT id_user, status FROM products WHERE id_product = ? AND deleted_at IS NULL LIMIT 1");
 $stmt->bind_param("i", $idProduct);
 $stmt->execute();
 $produk = $stmt->get_result()->fetch_assoc();
@@ -31,12 +31,16 @@ if ((int) $produk["id_user"] !== (int) $user["id_user"]) {
 }
 
 if ($produk["status"] !== "approved") {
-    response(false, "Hanya produk yang sudah disetujui yang bisa ditandai terjual.", null, 409);
+    response(false, "Hanya produk aktif yang bisa ditandai terjual.", null, 409);
 }
 
-$upd = $conn->prepare("UPDATE products SET status = 'sold' WHERE id_product = ?");
+$upd = $conn->prepare("UPDATE products SET status = 'sold' WHERE id_product = ? AND deleted_at IS NULL");
 $upd->bind_param("i", $idProduct);
 $upd->execute();
+if ($upd->affected_rows === 0) {
+    $upd->close();
+    response(false, "Produk tidak lagi aktif.", null, 409);
+}
 $upd->close();
 
 response(true, "Produk ditandai terjual.", ["id_product" => $idProduct, "status" => "sold"]);

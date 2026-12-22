@@ -1,3 +1,4 @@
+
 <?php
 
 require_once __DIR__ . "/../../helpers/auth.php";
@@ -10,59 +11,128 @@ $input = getJsonInput();
 
 $idProduct = (int) ($input["id_product"] ?? 0);
 $keputusan = $input["keputusan"] ?? "";
-$catatan = trim($input["catatan"] ?? "");
+$catatanInput = $input["catatan"] ?? "";
 
-if ($idProduct <= 0 || !in_array($keputusan, ["approved", "rejected"], true)) {
+if (
+    $idProduct <= 0 ||
+    !is_string($keputusan) ||
+    !in_array($keputusan, ["approved", "rejected"], true) ||
+    !is_string($catatanInput)
+) {
     response(false, "Data tidak valid.", null, 400);
 }
+
+$catatan = trim($catatanInput);
 
 if ($keputusan === "rejected" && $catatan === "") {
     response(false, "Alasan penolakan wajib diisi.", null, 400);
 }
 
-$stmt = $conn->prepare("SELECT status FROM products WHERE id_product = ? LIMIT 1");
-$stmt->bind_param("i", $idProduct);
-$stmt->execute();
-$produk = $stmt->get_result()->fetch_assoc();
-$stmt->close();
-
-if (!$produk) {
-    response(false, "Produk tidak ditemukan.", null, 404);
-}
-
-if ($produk["status"] === "sold") {
-    response(false, "Produk yang sudah terjual tidak bisa diubah.", null, 409);
-}
-
 $catatanSimpan = $catatan === "" ? null : $catatan;
 
-$conn->begin_transaction();
-
 try {
-    $upd = $conn->prepare("UPDATE products SET status = ? WHERE id_product = ?");
+    if (!$conn->begin_transaction()) {
+        throw new Exception("Gagal memulai transaksi.");
+    }
+
+    // Kunci baris produk selama proses review.
+    $stmt = $conn->prepare(
+        "SELECT status FROM products
+         WHERE id_product = ?
+         LIMIT 1
+         FOR UPDATE"
+    );
+
+    if (!$stmt) {
+        throw new Exception("Gagal menyiapkan pemeriksaan produk.");
+    }
+
+    $stmt->bind_param("i", $idProduct);
+
+    if (!$stmt->execute()) {
+        $stmt->close();
+        throw new Exception("Gagal memeriksa produk.");
+    }
+
+    $produk = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    if (!$produk) {
+        $conn->rollback();
+        response(false, "Produk tidak ditemukan.", null, 404);
+    }
+
+    if ($produk["status"] === "sold") {
+        $conn->rollback();
+        response(false, "Produk yang sudah terjual tidak bisa diubah.", null, 409);
+    }
+
+    $upd = $conn->prepare(
+        "UPDATE products SET status = ? WHERE id_product = ?"
+    );
+
+    if (!$upd) {
+        throw new Exception("Gagal menyiapkan pembaruan produk.");
+    }
+
     $upd->bind_param("si", $keputusan, $idProduct);
-    $upd->execute();
+
+    if (!$upd->execute()) {
+        $upd->close();
+        throw new Exception("Gagal memperbarui status produk.");
+    }
+
     $upd->close();
 
     $log = $conn->prepare(
-        "INSERT INTO product_approvals (id_product, id_admin, keputusan, catatan)
+        "INSERT INTO product_approvals
+         (id_product, id_admin, keputusan, catatan)
          VALUES (?, ?, ?, ?)"
     );
-    $log->bind_param("iiss", $idProduct, $admin["id_user"], $keputusan, $catatanSimpan);
-    $log->execute();
+
+    if (!$log) {
+        throw new Exception("Gagal menyiapkan log persetujuan.");
+    }
+
+    $idAdmin = (int) $admin["id_user"];
+
+    $log->bind_param(
+        "iiss",
+        $idProduct,
+        $idAdmin,
+        $keputusan,
+        $catatanSimpan
+    );
+
+    if (!$log->execute()) {
+        $log->close();
+        throw new Exception("Gagal menyimpan log persetujuan.");
+    }
+
     $log->close();
 
-    $conn->commit();
+    if (!$conn->commit()) {
+        throw new Exception("Gagal menyelesaikan transaksi.");
+    }
+
 } catch (Throwable $e) {
     $conn->rollback();
+
     error_log("Preelova review: " . $e->getMessage());
+
     response(false, "Gagal menyimpan keputusan.", null, 500);
 }
 
-response(true, $keputusan === "approved" ? "Produk disetujui." : "Produk ditolak.", [
-    "id_product" => $idProduct,
-    "status" => $keputusan,
-    "catatan" => $catatanSimpan
-]);
+response(
+    true,
+    $keputusan === "approved"
+        ? "Produk disetujui."
+        : "Produk ditolak.",
+    [
+        "id_product" => $idProduct,
+        "status" => $keputusan,
+        "catatan" => $catatanSimpan
+    ]
+);
 
 ?>

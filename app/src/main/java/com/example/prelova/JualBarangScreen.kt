@@ -142,16 +142,18 @@ fun FotoBarangPreview(
 }
 
 @Composable
-fun JualBarangScreen(
+internal fun JualBarangScreen(
     onKembali: () -> Unit = {},
-    onUploadBarang: (BarangJualan) -> Unit = {}
+    onUploadBarang: (BarangJualan) -> Unit = {},
+    produkEdit: Produk? = null,
+    onSimpanEdit: (BarangJualan) -> Unit = {}
 ) {
-    var fotoUriString by rememberSaveable { mutableStateOf<String?>(null) }
-    var namaBarang by rememberSaveable { mutableStateOf("") }
-    var hargaInput by rememberSaveable { mutableStateOf("") }
-    var kategoriTerpilih by rememberSaveable { mutableStateOf("Fashion") }
-    var lokasi by rememberSaveable { mutableStateOf("") }
-    var deskripsi by rememberSaveable { mutableStateOf("") }
+    var fotoUriString by rememberSaveable(produkEdit?.id) { mutableStateOf<String?>(null) }
+    var namaBarang by rememberSaveable(produkEdit?.id) { mutableStateOf(produkEdit?.judul.orEmpty()) }
+    var hargaInput by rememberSaveable(produkEdit?.id) { mutableStateOf(produkEdit?.harga?.filter { it.isDigit() }.orEmpty()) }
+    var kategoriTerpilih by rememberSaveable(produkEdit?.id) { mutableStateOf(produkEdit?.kategori ?: "Fashion") }
+    var lokasi by rememberSaveable(produkEdit?.id) { mutableStateOf(produkEdit?.lokasi.orEmpty()) }
+    var deskripsi by rememberSaveable(produkEdit?.id) { mutableStateOf(produkEdit?.deskripsi.orEmpty()) }
     var pesanError by rememberSaveable { mutableStateOf<String?>(null) }
 
     val pilihFotoLauncher = rememberLauncherForActivityResult(
@@ -215,7 +217,7 @@ fun JualBarangScreen(
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
-                    text = "Upload Foto Barang",
+                    text = if (produkEdit != null) "Foto Barang" else "Upload Foto Barang",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = BerandaEspresso
@@ -235,10 +237,7 @@ fun JualBarangScreen(
                         .clickable { pilihFotoLauncher.launch("image/*") },
                     contentAlignment = Alignment.Center
                 ) {
-                    FotoBarangPreview(
-                        fotoUri = fotoUriString,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    FotoBarangPreview(fotoUri = fotoUriString ?: produkEdit?.fotoUri, modifier = Modifier.fillMaxSize())
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -399,16 +398,20 @@ fun JualBarangScreen(
                                 pesanError = "Lokasi barang tidak boleh kosong."
                             }
                             else -> {
-                                onUploadBarang(
-                                    BarangJualan(
-                                        judul = judulBersih,
-                                        harga = formatHargaRupiah(hargaAngka),
-                                        lokasi = lokasiBersih,
-                                        kategori = kategoriTerpilih,
-                                        deskripsi = deskripsi.trim(),
-                                        fotoUri = fotoUriString
-                                    )
+                                val dataBarang = BarangJualan(
+                                    judul = judulBersih,
+                                    harga = formatHargaRupiah(hargaAngka),
+                                    lokasi = lokasiBersih,
+                                    kategori = kategoriTerpilih,
+                                    deskripsi = deskripsi.trim(),
+                                    fotoUri = fotoUriString
                                 )
+
+                                if (produkEdit == null) {
+                                    onUploadBarang(dataBarang)
+                                } else {
+                                    onSimpanEdit(dataBarang)
+                                }
                             }
                         }
                     },
@@ -421,7 +424,7 @@ fun JualBarangScreen(
                         .fillMaxWidth()
                         .height(50.dp)
                 ) {
-                    Text("Upload Barang", fontWeight = FontWeight.Bold)
+                    Text(if (produkEdit == null) "Upload Barang" else "Simpan Perubahan", fontWeight = FontWeight.Bold)
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))

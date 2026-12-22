@@ -1,4 +1,4 @@
-﻿package com.example.prelova.data.remote
+package com.example.prelova.data.remote
 
 import com.example.prelova.data.model.AuthResponse
 import com.example.prelova.data.model.LoginRequest
@@ -97,6 +97,18 @@ interface ApiService {
         @Part foto: List<MultipartBody.Part>
     ): Response<ApiResponse<ProductDto>>
 
+    @Multipart
+    @POST("api/products/edit.php")
+    suspend fun editProduct(
+        @Header("Authorization") auth: String,
+        @Part("id_product") idProduct: RequestBody,
+        @Part("nama_barang") namaBarang: RequestBody,
+        @Part("harga") harga: RequestBody,
+        @Part("lokasi") lokasi: RequestBody,
+        @Part("deskripsi") deskripsi: RequestBody,
+        @Part("kategori") kategori: RequestBody,
+        @Part foto: List<MultipartBody.Part>
+    ): Response<ApiResponse<Any>>
     @POST("api/products/update_status.php")
     suspend fun updateProductStatus(
         @Header("Authorization") auth: String,

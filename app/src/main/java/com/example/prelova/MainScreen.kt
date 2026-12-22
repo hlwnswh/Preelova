@@ -121,6 +121,7 @@ internal data class Produk(
     val fotoUri: String? = null,
     val namaPenjual: String = "Penjual Preelova",
     val emailPenjual: String = "",
+    val whatsappPenjual: String? = null,
     val status: StatusProduk = StatusProduk.DISETUJUI,
     val catatan: String? = null
 )
@@ -144,12 +145,12 @@ internal object ProdukStore {
     private fun repo(context: Context): ProductRepository =
         repoCache ?: ProductRepository(context.applicationContext).also { repoCache = it }
 
-    private fun statusDariApi(status: String): StatusProduk = when (status) {
-        "approved" -> StatusProduk.DISETUJUI
-        "rejected" -> StatusProduk.DITOLAK
-        "sold" -> StatusProduk.TERJUAL
-        else -> StatusProduk.MENUNGGU
-    }
+    private fun statusDariApi(status: String): StatusProduk =
+        if (status.equals("sold", ignoreCase = true)) {
+            StatusProduk.TERJUAL
+        } else {
+            StatusProduk.DISETUJUI
+        }
 
     private fun formatRupiah(nilai: Double): String {
         val format = NumberFormat.getNumberInstance(Locale("id", "ID"))
@@ -166,6 +167,7 @@ internal object ProdukStore {
         fotoUri = foto?.firstOrNull()?.let { RetrofitClient.BASE_URL + it },
         namaPenjual = namaPenjual ?: "Penjual Preelova",
         emailPenjual = emailSaya ?: emailPenjual.orEmpty().trim().lowercase(),
+        whatsappPenjual = whatsappPenjual,
         status = statusDariApi(status),
         catatan = catatan
     )
@@ -180,11 +182,7 @@ internal object ProdukStore {
             .onSuccess { list -> list.forEach { peta[it.id.toString()] = it.keProduk() } }
             .onFailure { error = it.message }
 
-        if (sebagaiAdmin) {
-            r.semuaUntukAdmin()
-                .onSuccess { list -> list.forEach { peta[it.id.toString()] = it.keProduk() } }
-                .onFailure { error = it.message }
-        } else if (emailSaya.isNotBlank()) {
+        if (!sebagaiAdmin && emailSaya.isNotBlank()) {
             r.milikku()
                 .onSuccess { list ->
                     list.forEach { peta[it.id.toString()] = it.keProduk(emailSaya) }
@@ -225,7 +223,7 @@ internal object ProdukStore {
         return error
     }
 
-    /** Upload barang baru (status awal: menunggu persetujuan). Null = berhasil. */
+    /** Upload barang baru yang langsung dipublikasikan. Null = berhasil. */
     suspend fun upload(context: Context, barang: BarangJualan, emailSaya: String): String? {
         var error: String? = null
         repo(context)
@@ -240,6 +238,41 @@ internal object ProdukStore {
             .onSuccess { dto -> daftar.add(0, dto.keProduk(emailSaya)) }
             .onFailure { error = it.message ?: "Upload gagal." }
         return error
+    }
+
+    /** Simpan perubahan produk milik sendiri yang masih aktif. */
+    suspend fun edit(
+        context: Context,
+        id: String,
+        barang: BarangJualan,
+        emailSaya: String
+    ): String? {
+        val target = daftar.firstOrNull { it.id == id }
+            ?: return "Produk tidak ditemukan."
+
+        if (!target.emailPenjual.equals(emailSaya, ignoreCase = true)) {
+            return "Kamu tidak memiliki izin mengedit barang ini."
+        }
+
+        if (target.status != StatusProduk.DISETUJUI) {
+            return "Barang terjual tidak dapat diedit."
+        }
+
+        val idAngka = id.toIntOrNull()
+            ?: return "ID barang tidak valid."
+
+        return repo(context).edit(
+            idProduk = idAngka,
+            judul = barang.judul,
+            harga = barang.harga,
+            lokasi = barang.lokasi,
+            kategori = barang.kategori,
+            deskripsi = barang.deskripsi,
+            fotoUri = barang.fotoUri
+        ).fold(
+            onSuccess = { null },
+            onFailure = { it.message ?: "Gagal menyimpan perubahan." }
+        )
     }
 
     suspend fun tandaiTerjual(context: Context, id: String): String? {
@@ -260,21 +293,7 @@ internal object ProdukStore {
         return error
     }
 
-    /** Keputusan admin: setujui atau tolak (dengan alasan). */
-    suspend fun review(context: Context, id: String, setujui: Boolean, alasan: String?): String? {
-        val idAngka = id.toIntOrNull() ?: return "Produk tidak valid."
-        var error: String? = null
-        repo(context).review(idAngka, setujui, alasan)
-            .onSuccess {
-                ubahStatus(
-                    id,
-                    if (setujui) StatusProduk.DISETUJUI else StatusProduk.DITOLAK,
-                    if (setujui) null else alasan
-                )
-            }
-            .onFailure { error = it.message ?: "Gagal menyimpan keputusan." }
-        return error
-    }
+
 
     fun ubahStatus(id: String, status: StatusProduk, catatan: String? = null) {
         val i = daftar.indexOfFirst { it.id == id }
@@ -287,7 +306,7 @@ private data class TabItem(val label: String, val ikon: Ikon)
 private val daftarTab = listOf(
     TabItem("Beranda", Ikon.Beranda),
     TabItem("Call Center", Ikon.Telepon),
-    TabItem("Chat", Ikon.Chat),
+
     TabItem("Profil", Ikon.Profil)
 )
 
@@ -304,10 +323,10 @@ fun MainScreen(
     val keyboardTerbuka = WindowInsets.isImeVisible
 
     var tabAktif by rememberSaveable { mutableStateOf(0) }
-    var mulaiDariCallCenter by rememberSaveable { mutableStateOf(false) }
+
     var bukaJualBarang by rememberSaveable { mutableStateOf(false) }
     var bukaTokoSaya by rememberSaveable { mutableStateOf(false) }
-    var bukaAdminDashboard by rememberSaveable { mutableStateOf(false) }
+    var produkEditId by rememberSaveable { mutableStateOf<String?>(null) }
     var produkDetailId by rememberSaveable { mutableStateOf<String?>(null) }
 
     val daftarProduk = ProdukStore.daftar
@@ -328,8 +347,7 @@ fun MainScreen(
         if (error != null && ProdukStore.daftar.isEmpty()) beriTahu(error)
     }
     val produkSaya = daftarProduk.filter { it.emailPenjual == emailSaya }
-    val jumlahMenungguAdmin = daftarProduk.count { it.status == StatusProduk.MENUNGGU }
-
+    val produkUntukDiedit = produkSaya.firstOrNull { it.id == produkEditId }
     val produkDetail = daftarProduk.firstOrNull {
         it.id == produkDetailId &&
                 (it.status == StatusProduk.DISETUJUI || it.emailPenjual == emailSaya)
@@ -341,25 +359,26 @@ fun MainScreen(
     }
 
     var namaProfil by rememberSaveable { mutableStateOf(namaPengguna) }
-    var percakapanTerpilihId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    BackHandler(enabled = tabAktif == 3 && (bukaJualBarang || bukaTokoSaya || bukaAdminDashboard)) {
+
+    BackHandler(enabled = tabAktif == 2 && (bukaJualBarang || bukaTokoSaya)) {
         when {
+            bukaJualBarang && produkEditId != null -> {
+                produkEditId = null
+                bukaJualBarang = false
+                bukaTokoSaya = true
+            }
             bukaJualBarang -> bukaJualBarang = false
             bukaTokoSaya -> bukaTokoSaya = false
-            bukaAdminDashboard -> bukaAdminDashboard = false
         }
     }
 
-    BackHandler(enabled = tabAktif == 2 && !mulaiDariCallCenter && percakapanTerpilihId != null) {
-        percakapanTerpilihId = null
-    }
 
     BackHandler(enabled = produkDetail != null) {
         produkDetailId = null
     }
 
-    val tabTerpilih = if (tabAktif == 2 && mulaiDariCallCenter) 1 else tabAktif
+    val tabTerpilih = tabAktif
 
     Scaffold(
         containerColor = MainCream,
@@ -369,25 +388,10 @@ fun MainScreen(
                     tabTerpilih = tabTerpilih,
                     onTabClick = { index ->
                         produkDetailId = null
-                        if (index == 1) {
-                            mulaiDariCallCenter = true
-                            bukaJualBarang = false
-                            bukaTokoSaya = false
-                            bukaAdminDashboard = false
-                            percakapanTerpilihId = null
-                            tabAktif = 2
-                        } else {
-                            if (index == 2) {
-                                mulaiDariCallCenter = false
-                                percakapanTerpilihId = null
-                            }
-                            if (index != 3) {
-                                bukaJualBarang = false
-                                bukaTokoSaya = false
-                                bukaAdminDashboard = false
-                            }
-                            tabAktif = index
-                        }
+                        produkEditId = null
+                        bukaJualBarang = false
+                        bukaTokoSaya = false
+                        tabAktif = index
                     }
                 )
             }
@@ -410,16 +414,7 @@ fun MainScreen(
                             ProdukStore.ubahFavorit(context, produkDetail.id)?.let { beriTahu(it) }
                         }
                     },
-                    onKembali = { produkDetailId = null },
-                    onChatPenjual = { chatId ->
-                        produkDetailId = null
-                        mulaiDariCallCenter = false
-                        bukaJualBarang = false
-                        bukaTokoSaya = false
-                        bukaAdminDashboard = false
-                        percakapanTerpilihId = chatId
-                        tabAktif = 2
-                    }
+                    onKembali = { produkDetailId = null }
                 )
             } else when (tabAktif) {
                 0 -> BerandaScreen(
@@ -434,45 +429,79 @@ fun MainScreen(
                     emailSaya = emailSaya,
                     onProdukClick = { produkDetailId = it },
                     onJualCepatClick = {
+                        produkEditId = null
                         bukaJualBarang = true
                         bukaTokoSaya = false
-                        bukaAdminDashboard = false
-                        tabAktif = 3
+                        tabAktif = 2
                     }
                 )
 
-                2 -> if (mulaiDariCallCenter) {
-                    BantuanScreen()
-                } else {
-                    PesanScreen(percakapanTerpilihId) { percakapanTerpilihId = it }
-                }
+                1 -> BantuanScreen()
 
-                3 -> {
+                2 -> {
                     when {
                         bukaJualBarang -> {
-                            JualBarangScreen(
-                                onKembali = { bukaJualBarang = false },
-                                onUploadBarang = { barangBaru ->
-                                    if (!sedangUpload) {
-                                        sedangUpload = true
-                                        beriTahu("Mengunggah barang...")
-                                        scope.launch {
-                                            val error = ProdukStore.upload(context, barangBaru, emailSaya)
-                                            sedangUpload = false
-                                            if (error == null) {
-                                                beriTahu("Barang terkirim, menunggu persetujuan admin.")
-                                                bukaJualBarang = false
-                                                bukaTokoSaya = true
-                                                tabAktif = 3
-                                            } else {
-                                                beriTahu(error)
+                            if (produkEditId != null && produkUntukDiedit == null) {
+                                Text("Memuat data barang...")
+                            } else {
+                                JualBarangScreen(
+                                    onKembali = {
+                                        if (produkEditId != null) {
+                                            produkEditId = null
+                                            bukaJualBarang = false
+                                            bukaTokoSaya = true
+                                        } else {
+                                            bukaJualBarang = false
+                                        }
+                                    },
+                                    produkEdit = produkUntukDiedit,
+                                    onUploadBarang = { barangBaru ->
+                                        if (!sedangUpload) {
+                                            sedangUpload = true
+                                            beriTahu("Mengunggah barang...")
+                                            scope.launch {
+                                                val error = ProdukStore.upload(context, barangBaru, emailSaya)
+                                                sedangUpload = false
+                                                if (error == null) {
+                                                    beriTahu("Barang berhasil dipublikasikan dan tampil di katalog.")
+                                                    bukaJualBarang = false
+                                                    bukaTokoSaya = true
+                                                    tabAktif = 2
+                                                } else {
+                                                    beriTahu(error)
+                                                }
+                                            }
+                                        }
+                                    },
+                                    onSimpanEdit = { barangEdit ->
+                                        val idEdit = produkEditId
+                                        if (idEdit != null && !sedangUpload) {
+                                            sedangUpload = true
+                                            beriTahu("Menyimpan perubahan barang...")
+                                            scope.launch {
+                                                val error = ProdukStore.edit(
+                                                    context,
+                                                    idEdit,
+                                                    barangEdit,
+                                                    emailSaya
+                                                )
+                                                sedangUpload = false
+
+                                                if (error == null) {
+                                                    beriTahu("Perubahan barang berhasil disimpan.")
+                                                    produkEditId = null
+                                                    bukaJualBarang = false
+                                                    bukaTokoSaya = true
+                                                    tabAktif = 2
+                                                } else {
+                                                    beriTahu(error)
+                                                }
                                             }
                                         }
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
-
                         bukaTokoSaya -> {
                             TokoSayaStatusScreen(
                                 namaToko = namaPengguna,
@@ -488,22 +517,16 @@ fun MainScreen(
                                 },
                                 onTandaiTerjual = { id ->
                                     scope.launch { ProdukStore.tandaiTerjual(context, id)?.let { beriTahu(it) } }
+                                },
+                                onEditBarang = { id ->
+                                    produkEditId = id
+                                    bukaTokoSaya = false
+                                    bukaJualBarang = true
                                 }
                             )
                         }
 
-                        bukaAdminDashboard && isAdmin -> {
-                            AdminDashboardScreen(
-                                daftarProduk = daftarProduk,
-                                onKembali = { bukaAdminDashboard = false },
-                                onSetujuiProduk = { id ->
-                                    scope.launch { ProdukStore.review(context, id, true, null)?.let { beriTahu(it) } }
-                                },
-                                onTolakProduk = { id, alasan ->
-                                    scope.launch { ProdukStore.review(context, id, false, alasan)?.let { beriTahu(it) } }
-                                }
-                            )
-                        }
+
 
                         else -> {
                             ProfilScreen(
@@ -511,11 +534,8 @@ fun MainScreen(
                                 onNamaBaru = { namaProfil = it },
                                 email = emailPengguna,
                                 jumlahBarangToko = produkSaya.size,
-                                jumlahMenungguAdmin = jumlahMenungguAdmin,
                                 onJualBarangClick = { bukaJualBarang = true },
                                 onTokoSayaClick = { bukaTokoSaya = true },
-                                tampilkanModerasi = isAdmin,
-                                onAdminClick = { bukaAdminDashboard = true },
                                 onLogout = onLogout
                             )
                         }
@@ -528,11 +548,8 @@ fun MainScreen(
                         onNamaBaru = { namaProfil = it },
                         email = emailPengguna,
                         jumlahBarangToko = produkSaya.size,
-                        jumlahMenungguAdmin = jumlahMenungguAdmin,
                         onJualBarangClick = { bukaJualBarang = true },
                         onTokoSayaClick = { bukaTokoSaya = true },
-                        tampilkanModerasi = isAdmin,
-                        onAdminClick = { bukaAdminDashboard = true },
                         onLogout = onLogout
                     )
                 }
@@ -565,7 +582,7 @@ private fun BottomBarMelayang(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val belumDibaca = pesanBelumDibaca()
+
                 daftarTab.forEachIndexed { index, tab ->
                     Box {
                         NavItem(
@@ -573,10 +590,7 @@ private fun BottomBarMelayang(
                             selected = tabTerpilih == index,
                             onClick = { onTabClick(index) }
                         )
-                        // Indeks 2 = tab Chat
-                        if (index == 2 && belumDibaca > 0) {
-                            AngkaNotif(belumDibaca, Modifier.align(Alignment.TopEnd))
-                        }
+
                     }
                 }
             }
@@ -1157,11 +1171,8 @@ private fun ProfilScreen(
     onNamaBaru: (String) -> Unit,
     email: String,
     jumlahBarangToko: Int,
-    jumlahMenungguAdmin: Int,
-    tampilkanModerasi: Boolean,
     onJualBarangClick: () -> Unit,
     onTokoSayaClick: () -> Unit,
-    onAdminClick: () -> Unit,
     onLogout: () -> Unit
 ) {
     val inisial = nama.trim().firstOrNull()?.uppercase() ?: "P"
@@ -1204,15 +1215,7 @@ private fun ProfilScreen(
             subjudul = "Pasang iklan barang preloved",
             onClick = onJualBarangClick
         )
-        if (tampilkanModerasi) {
-            Spacer(modifier = Modifier.height(10.dp))
-            MenuProfilRow(
-                ikon = Ikon.Profil,
-                judul = "Moderasi Admin",
-                subjudul = if (jumlahMenungguAdmin == 0) "Cek & setujui barang masuk" else "$jumlahMenungguAdmin barang menunggu review",
-                onClick = onAdminClick
-            )
-        }
+
 
         Spacer(modifier = Modifier.weight(1f))
 

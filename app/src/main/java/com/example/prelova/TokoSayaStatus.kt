@@ -26,10 +26,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val opsiFilter: List<StatusProduk?> = listOf(null) + StatusProduk.values().toList()
+private val opsiFilter: List<StatusProduk?> = listOf(null, StatusProduk.DISETUJUI, StatusProduk.TERJUAL)
 
 /**
- * Toko Saya: produk milik pengguna dengan status menunggu / disetujui / ditolak / terjual.
+ * Toko Saya: produk milik pengguna dengan status aktif atau terjual.
  * Klik kartu untuk melihat detail.
  */
 @Composable
@@ -41,16 +41,14 @@ internal fun TokoSayaStatusScreen(
     onLihatDetail: (String) -> Unit,
     onHapusBarang: (String) -> Unit,
     onTandaiTerjual: (String) -> Unit,
-    // Hanya untuk uji coba sebelum fitur admin ada. Isi null kalau sudah tidak perlu.
-    onSimulasiSetujui: ((String) -> Unit)? = null,
-    onSimulasiTolak: ((String) -> Unit)? = null
+    onEditBarang: (String) -> Unit,
+
 ) {
     var filterIdx by rememberSaveable { mutableStateOf(0) }
     var idDihapus by remember { mutableStateOf<String?>(null) }
 
-    val filter = opsiFilter[filterIdx]
+    val filter = opsiFilter.getOrNull(filterIdx)
     val tampil = if (filter == null) daftarBarang else daftarBarang.filter { it.status == filter }
-    val adaMenunggu = daftarBarang.any { it.status == StatusProduk.MENUNGGU }
 
     Column(
         modifier = Modifier
@@ -118,21 +116,7 @@ internal fun TokoSayaStatusScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            if (adaMenunggu) {
-                item {
-                    Text(
-                        text = "Barang berstatus Menunggu belum tampil di katalog sampai disetujui admin.",
-                        fontSize = 12.5.sp,
-                        lineHeight = 18.sp,
-                        color = MainAccentText,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MainSand)
-                            .padding(14.dp)
-                    )
-                }
-            }
+
 
             if (tampil.isEmpty()) {
                 item {
@@ -153,9 +137,8 @@ internal fun TokoSayaStatusScreen(
                     produk = produk,
                     onClick = { onLihatDetail(produk.id) },
                     onTandaiTerjual = { onTandaiTerjual(produk.id) },
+                    onEdit = { onEditBarang(produk.id) },
                     onHapus = { idDihapus = produk.id },
-                    onSimulasiSetujui = onSimulasiSetujui?.let { f -> { f(produk.id) } },
-                    onSimulasiTolak = onSimulasiTolak?.let { f -> { f(produk.id) } }
                 )
             }
         }
@@ -205,9 +188,8 @@ private fun KartuTokoSaya(
     produk: Produk,
     onClick: () -> Unit,
     onTandaiTerjual: () -> Unit,
+    onEdit: () -> Unit,
     onHapus: () -> Unit,
-    onSimulasiSetujui: (() -> Unit)?,
-    onSimulasiTolak: (() -> Unit)?
 ) {
     val bentuk = RoundedCornerShape(20.dp)
     Column(
@@ -250,21 +232,16 @@ private fun KartuTokoSaya(
             }
         }
 
-        if (produk.status == StatusProduk.DITOLAK && !produk.catatan.isNullOrBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text("Alasan: ${produk.catatan}", fontSize = 12.sp, color = MainError)
-        }
+
 
         // Aksi
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             if (produk.status == StatusProduk.DISETUJUI) {
+                Aksi("Edit", MainAccentText, onEdit)
                 Aksi("Tandai terjual", MainAccentMain, onTandaiTerjual)
             }
-            if (produk.status == StatusProduk.MENUNGGU) {
-                onSimulasiSetujui?.let { Aksi("Setujui (uji coba)", MainGold, it) }
-                onSimulasiTolak?.let { Aksi("Tolak (uji coba)", MainGold, it) }
-            }
+
             Aksi("Hapus", MainError, onHapus)
         }
     }

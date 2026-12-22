@@ -27,6 +27,8 @@ data class ProductDto(
     val namaPenjual: String? = null,
     @SerializedName("email_penjual")
     val emailPenjual: String? = null,
+    @SerializedName("whatsapp_penjual")
+    val whatsappPenjual: String? = null,
     val catatan: String? = null,
     val foto: List<String>? = null
 )

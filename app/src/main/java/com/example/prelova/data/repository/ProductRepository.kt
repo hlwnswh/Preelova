@@ -109,6 +109,50 @@ class ProductRepository(context: Context) {
         }.mapCatching { it ?: throw Exception("Data produk dari server kosong.") }
     }
 
+    suspend fun edit(
+        idProduk: Int,
+        judul: String,
+        harga: String,
+        lokasi: String,
+        kategori: String,
+        deskripsi: String,
+        fotoUri: String?
+    ): Result<Unit> {
+        val auth = bearer() ?: return Result.failure(Exception(sesiHabis))
+        val hargaAngka = harga.filter { it.isDigit() }
+
+        if (hargaAngka.isEmpty()) {
+            return Result.failure(Exception("Harga tidak valid."))
+        }
+
+        val bagianFoto = mutableListOf<MultipartBody.Part>()
+
+        if (!fotoUri.isNullOrBlank()) {
+            val foto = withContext(Dispatchers.IO) {
+                try {
+                    bacaFoto(fotoUri)
+                } catch (e: Exception) {
+                    null
+                }
+            } ?: return Result.failure(
+                Exception("Foto tidak dapat dibaca. Pilih foto lain.")
+            )
+            bagianFoto.add(foto)
+        }
+
+        return panggil {
+            api.editProduct(
+                auth = auth,
+                idProduct = teks(idProduk.toString()),
+                namaBarang = teks(judul),
+                harga = teks(hargaAngka),
+                lokasi = teks(lokasi),
+                deskripsi = teks(deskripsi),
+                kategori = teks(kategori),
+                foto = bagianFoto
+            )
+        }.map { }
+    }
     suspend fun tandaiTerjual(idProduk: Int): Result<Unit> {
         val auth = bearer() ?: return Result.failure(Exception(sesiHabis))
         return panggil { api.updateProductStatus(auth, StatusRequest(idProduk, "sold")) }

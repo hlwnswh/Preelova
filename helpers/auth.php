@@ -43,7 +43,10 @@ function authenticateUser() {
     }
 
     $stmt->bind_param("s", $tokenHash);
-    $stmt->execute();
+    if (!$stmt->execute()) {
+        $stmt->close();
+        response(false, "Gagal memeriksa autentikasi.", null, 500);
+    }
 
     $result = $stmt->get_result();
     $user = $result->fetch_assoc();

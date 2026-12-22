@@ -7,12 +7,12 @@ requireMethod("GET");
 
 $user = authenticateUser();
 
-// Daftar id produk yang difavoritkan user ini (hanya produk yang masih disetujui)
+// Daftar id produk aktif yang difavoritkan pengguna.
 $stmt = $conn->prepare(
     "SELECT f.id_product
      FROM favorites f
      INNER JOIN products p ON p.id_product = f.id_product
-     WHERE f.id_user = ? AND p.status = 'approved'
+     WHERE f.id_user = ? AND p.status = 'approved' AND p.deleted_at IS NULL
      ORDER BY f.created_at DESC"
 );
 $stmt->bind_param("i", $user["id_user"]);
