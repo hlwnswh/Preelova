@@ -14,8 +14,8 @@ if ($idProduct <= 0) {
     response(false, "Data tidak valid.", null, 400);
 }
 
-// Hanya produk yang sudah disetujui admin yang boleh difavoritkan
-$cek = $conn->prepare("SELECT id_user FROM products WHERE id_product = ? AND status = 'approved' LIMIT 1");
+// Hanya produk aktif yang boleh difavoritkan.
+$cek = $conn->prepare("SELECT id_user FROM products WHERE id_product = ? AND status = 'approved' AND deleted_at IS NULL LIMIT 1");
 $cek->bind_param("i", $idProduct);
 $cek->execute();
 $produk = $cek->get_result()->fetch_assoc();

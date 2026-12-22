@@ -73,24 +73,29 @@ if (!$user) {
     $respond(false, "Akun belum terverifikasi tidak ditemukan.", null, 404);
 }
 
-// Periksa penguncian akibat percobaan OTP yang salah
+// Periksa penguncian OTP berdasarkan waktu percobaan salah kelima.
 $attemptLock = $conn->prepare(
-    "SELECT id_otp
+    "SELECT locked_until
      FROM otp_verifications
      WHERE email = ?
        AND purpose = 'register'
-       AND attempts >= 5
-       AND created_at >= DATE_SUB(NOW(), INTERVAL 1 HOUR)
+       AND locked_until IS NOT NULL
+       AND locked_until > NOW()
+     ORDER BY id_otp DESC
      LIMIT 1"
 );
 
+if (!$attemptLock) {
+    $respond(false, "Gagal memeriksa penguncian OTP.", null, 500);
+}
+
 $attemptLock->bind_param("s", $email);
 $attemptLock->execute();
-$isLocked = $attemptLock->get_result()->num_rows > 0;
+$lockData = $attemptLock->get_result()->fetch_assoc();
 $attemptLock->close();
 
-if ($isLocked) {
-    $respond(false, "Terlalu banyak percobaan. Silakan coba kembali setelah 1 jam.", null, 429);
+if ($lockData) {
+    $respond(false, "Terlalu banyak percobaan. Silakan coba kembali setelah masa penguncian berakhir.", null, 429);
 }
 
 // Batasi pengiriman: jeda minimal 60 detik
@@ -201,7 +206,8 @@ try {
         "UPDATE otp_verifications
          SET expires_at = DATE_ADD(NOW(), INTERVAL 8 MINUTE),
              used_at = NULL,
-             attempts = 0
+             attempts = 0,
+             locked_until = NULL
          WHERE id_otp = ?
            AND email = ?
            AND purpose = 'register'

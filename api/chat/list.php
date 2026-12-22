@@ -4,7 +4,7 @@ require_once __DIR__ . "/../../helpers/product.php";
 requireMethod("GET");
 $me = (int) authenticateUser()["id_user"];
 $s = $conn->prepare("SELECT c.id_chat, p.nama_barang, p.harga, u.id_user AS id_lawan, u.username AS lawan,
-    m.isi_pesan AS pesan_terakhir, m.sent_at AS waktu,
+    m.isi_pesan AS pesan_terakhir, COALESCE(m.sent_at, c.created_at) AS waktu,
     (SELECT COUNT(*) FROM messages x WHERE x.id_chat = c.id_chat AND x.id_sender <> ? AND x.dibaca = 0) AS belum_dibaca
   FROM chats c
   JOIN products p ON p.id_product = c.id_product

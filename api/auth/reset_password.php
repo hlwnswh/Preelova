@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 require_once __DIR__ . "/../../config/db_config.php";
 require_once __DIR__ . "/../../helpers/response.php";
@@ -141,6 +141,23 @@ try {
     }
 
     $updateReset->close();
+
+    // Cabut seluruh sesi login lama setelah password berhasil diubah.
+    $revokeSessions = $conn->prepare(
+        "UPDATE user_sessions
+         SET revoked_at = NOW()
+         WHERE id_user = ?
+           AND revoked_at IS NULL"
+    );
+
+    $revokeSessions->bind_param("i", $idUser);
+
+    if (!$revokeSessions->execute()) {
+        $revokeSessions->close();
+        throw new Exception("Gagal mencabut sesi login lama.");
+    }
+
+    $revokeSessions->close();
 
     $conn->commit();
 

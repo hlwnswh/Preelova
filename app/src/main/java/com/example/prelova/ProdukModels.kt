@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.sp
 /** Sesuai ERD: PRODUCTS.status (pending, approved, rejected, sold) */
 internal enum class StatusProduk(val label: String) {
     MENUNGGU("Menunggu"),
-    DISETUJUI("Disetujui"),
+    DISETUJUI("Aktif"),
     DITOLAK("Ditolak"),
     TERJUAL("Terjual")
 }

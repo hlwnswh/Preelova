@@ -1,4 +1,3 @@
-
 # =========================
 # ANDROID
 # =========================
@@ -25,6 +24,8 @@ local.properties
 .env.*
 !.env.example
 **/config/database.php
+**/config/mail.php
+**/config/db_config.php
 
 # SSL certificates
 *.pem
@@ -40,20 +41,17 @@ vendor/
 # Temporary files
 *.log
 Thumbs.db
+*.backup*
+*sebelum-perubahan*
 
 # Foto produk yang diupload
-uploads/products/*
-!uploads/products/.gitkeep
+/uploads/products/*
+!/uploads/products/.gitkeep
+/uploads/profile/
+
+# Database lokal
 database/dummy.local.sql
 database/teman3.sql
 
-uploads/profile/
-
-# Konfigurasi rahasia lokal
-**/config/mail.php
-**/config/db_config.php
-
-# File backup sementara
-app/src/main/java/com/example/prelova/OtpVerificationScreen.kt.backup
-
-# File backup sementara
+# Local runtime secrets
+/config/db_connection.tmp

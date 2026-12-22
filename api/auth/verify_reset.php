@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 require_once __DIR__ . "/../../config/db_config.php";
 require_once __DIR__ . "/../../helpers/response.php";

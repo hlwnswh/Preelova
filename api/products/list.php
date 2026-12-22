@@ -5,7 +5,7 @@ require_once __DIR__ . "/../../helpers/product.php";
 
 requireMethod("GET");
 
-// Katalog publik hanya menampilkan produk yang telah disetujui admin.
+// Katalog publik menampilkan produk aktif yang belum diarsipkan.
 $produk = ambilDaftarProduk($conn, "WHERE p.status = 'approved'");
 
 // Email penjual tidak ditampilkan pada katalog publik.
